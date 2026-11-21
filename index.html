@@ -75,6 +75,9 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .btn{min-height:52px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--chip);border:2px solid var(--chip-line)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);padding:0 32px;font-size:19px;min-height:56px}
 .btn.pri:disabled{opacity:.3}
+.bar .btn{white-space:nowrap;padding:0 14px}
+.bar .btn.pri{padding:0 22px}
+@media (max-width:400px){.bar .tot b{font-size:24px}.bar .btn.pri{font-size:17px;padding:0 16px}}
 .btn.sm{min-height:40px;padding:0 12px;font-size:14px;border-radius:10px;display:inline-flex;align-items:center}
 .btn.danger{color:var(--danger)}
 
@@ -175,9 +178,10 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       <div class="side">
         <h2>カート</h2>
         <div class="card" id="cart"></div>
+        <div id="payWrap"><div class="card" id="payBox" style="margin-top:10px"></div></div>
+        <div id="cashBox"></div>
         <h2>お客さま情報（任意・タップで選択／もう一度で解除）</h2>
         <div class="card" id="attrs"></div>
-        <div id="cashBox"></div>
       </div>
     </div>
   </section>
@@ -341,7 +345,12 @@ function renderReg(){
   $('#menu').innerHTML=cfg.menu.map(m=>`<button class="item${cart[m.id]?' in':''}" data-id="${m.id}"><span class="n">${esc(m.name)}</span><span class="p">${yen(m.price)}</span>${cart[m.id]?`<span class="q">${cart[m.id]}</span>`:''}</button>`).join('')||'<div class="empty">設定タブでメニューを登録してください</div>';
   const lines=cfg.menu.filter(m=>cart[m.id]>0);
   $('#cart').innerHTML=lines.length?lines.map(m=>`<div class="cart-line"><span class="nm">${esc(m.name)}</span><button class="qb" data-dec="${m.id}">−</button><span style="min-width:1.5em;text-align:center">${cart[m.id]}</span><button class="qb" data-inc="${m.id}">＋</button><span class="sum">${yen(m.price*cart[m.id])}</span></div>`).join(''):'<div class="empty">メニューをタップすると追加されます</div>';
-  $('#attrs').innerHTML=cfg.attrs.filter(a=>a.on&&a.options.length).map(a=>`<div class="grp"><div class="lb">${esc(a.label)}${a.sticky?'<span class="pin">固定</span>':''}</div><div class="chips">${a.options.map(o=>`<button class="chip${sel[a.key]===o?' on':''}" data-k="${a.key}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('');
+  const grp=a=>`<div class="grp"><div class="lb">${esc(a.label)}${a.sticky?'<span class="pin">固定</span>':''}</div><div class="chips">${a.options.map(o=>`<button class="chip${sel[a.key]===o?' on':''}" data-k="${a.key}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
+  const shown=cfg.attrs.filter(a=>a.on&&a.options.length), pay=shown.find(a=>a.key==='pay');
+  // 支払はカートのすぐ下に表示
+  $('#payWrap').style.display=pay?'':'none';
+  $('#payBox').innerHTML=pay?grp(pay):'';
+  $('#attrs').innerHTML=shown.filter(a=>a!==pay).map(grp).join('');
   renderCash(); renderBar();
 }
 function renderCash(){
