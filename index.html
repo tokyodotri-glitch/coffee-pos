@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="珈琲レジ">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1d22" media="(prefers-color-scheme: dark)">
+<title>珈琲レジ</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230a5cd6'/%3E%3Cpath d='M45 70h72v34a32 32 0 0 1-32 32h-8a32 32 0 0 1-32-32z' fill='%23ffffff'/%3E%3Cpath d='M117 78h8a14 14 0 0 1 0 28h-9' stroke='%23ffffff' stroke-width='8' fill='none'/%3E%3Cpath d='M70 40q-8 10 0 20M88 36q-8 12 0 24' stroke='%23ffffff' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#eef0f3; --card:#fff; --ink:#111418; --sub:#4b5563; --line:#c9ced6;
+  --head:#fff; --head-ink:#111418;
+  --accent:#0a5cd6; --accent-soft:#e3edff; --on-accent:#fff; --ok:#15803d; --danger:#c0262d;
+  --chip:#fff; --chip-line:#9aa3af; --chip-on:#0a5cd6; --chip-on-ink:#fff;
+  --r:12px; --safe-b:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d0f12;--card:#1a1d22;--ink:#f3f4f6;--sub:#b4bac4;--line:#3a3f48;--head:#1a1d22;--head-ink:#f3f4f6;--accent:#4c8dff;--accent-soft:#1c2b48;--on-accent:#fff;--ok:#34c26b;--danger:#ff6b6b;--chip:#1a1d22;--chip-line:#5b6270;--chip-on:#4c8dff;--chip-on-ink:#fff}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+header{position:sticky;top:0;z-index:5;background:var(--head);color:var(--head-ink);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{font-size:18px;margin:0}
+.today{font-size:13px;color:var(--sub);text-align:right}
+.today b{font-size:18px;color:var(--ink)}
+nav{display:flex;gap:4px;margin-top:6px}
+nav button{flex:1;padding:12px 0;color:var(--sub);border-bottom:4px solid transparent;font-weight:700;font-size:16px}
+nav button.on{color:var(--accent);border-color:var(--accent)}
+main{padding:12px 16px calc(110px + var(--safe-b));max-width:1100px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+
+/* register */
+.reg{display:grid;gap:12px}
+@media (min-width:820px){.reg{grid-template-columns:1.25fr 1fr;align-items:start}.reg .side{position:sticky;top:96px}}
+.menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
+.item{position:relative;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:12px 6px;min-height:84px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:4px;transition:transform .06s}
+.item:active{transform:scale(.96);background:var(--accent-soft)}
+.item.in{border-color:var(--accent);background:var(--accent-soft)}
+.item .n{font-weight:700;font-size:16px;line-height:1.25;word-break:break-all}
+.item .p{font-size:15px;color:var(--sub);font-variant-numeric:tabular-nums}
+.item .q{position:absolute;top:-8px;right:-8px;background:var(--accent);color:var(--on-accent);border-radius:999px;min-width:28px;height:28px;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px;border:2px solid var(--card)}
+.cart-line{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.cart-line:last-child{border:0}
+.cart-line .nm{flex:1;font-weight:600}
+.cart-line .sum{min-width:72px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.qb{width:44px;height:44px;border-radius:10px;border:2px solid var(--chip-line);background:var(--chip);font-size:22px;font-weight:700;line-height:1}
+.empty{color:var(--sub);text-align:center;padding:10px;font-size:14px}
+.grp{padding:10px 0;border-bottom:1px solid var(--line)}
+.grp:first-child{padding-top:0}
+.grp:last-child{border:0;padding-bottom:0}
+.grp .lb{font-size:14px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.grp .lb .cur{margin-left:auto;font-weight:400;color:var(--sub);font-size:13px}
+.pin{font-size:11px;font-weight:700;border:1px solid var(--sub);color:var(--sub);border-radius:6px;padding:0 5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:0 16px;border-radius:10px;background:var(--chip);border:2px solid var(--chip-line);font-size:16px;font-weight:600;min-height:46px;min-width:56px}
+.chip.on{background:var(--chip-on);border-color:var(--chip-on);color:var(--chip-on-ink)}
+.chip.on::before{content:"✓ "}
+.cash{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.change{margin-left:auto;font-size:20px;font-weight:800;color:var(--ok);font-variant-numeric:tabular-nums}
+.change.short{color:var(--danger)}
+
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + var(--safe-b));display:flex;align-items:center;gap:10px;box-shadow:0 -4px 18px rgba(0,0,0,.08)}
+.bar .tot{flex:1;line-height:1.1}
+.bar .tot small{color:var(--sub);font-size:13px;display:block}
+.bar .tot b{font-size:28px;font-variant-numeric:tabular-nums}
+.btn{min-height:52px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--chip);border:2px solid var(--chip-line)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);padding:0 32px;font-size:19px;min-height:56px}
+.btn.pri:disabled{opacity:.3}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px;border-radius:10px;display:inline-flex;align-items:center}
+.btn.danger{color:var(--danger)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(100px + var(--safe-b));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--card);border-radius:12px;padding:14px 16px;display:flex;gap:16px;align-items:center;transition:.2s;z-index:9;max-width:calc(100% - 32px);font-weight:600}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:var(--card);font-weight:800;text-decoration:underline;padding:6px 4px}
+
+/* sales */
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media (min-width:640px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.kpi small{color:var(--sub);font-size:12px}
+.kpi b{display:block;font-size:22px;margin-top:2px;font-variant-numeric:tabular-nums}
+.breaks{display:grid;gap:10px}
+@media (min-width:720px){.breaks{grid-template-columns:1fr 1fr}}
+.brk h3{font-size:14px;margin:0 0 8px}
+.br{display:grid;grid-template-columns:5.5em 1fr 6.5em;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.br .tr{background:var(--chip);border-radius:6px;height:14px;overflow:hidden}
+.br .fl{display:block;background:var(--accent);height:100%;border-radius:6px}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+.br .v b{color:var(--ink)}
+.tx{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.tx:last-child{border:0}
+.tx .t{color:var(--sub);font-size:13px;min-width:3em;font-variant-numeric:tabular-nums}
+.tx .d{flex:1;font-size:13px}
+.tx .d .its{font-size:14px;color:var(--ink)}
+.tx .d .at{color:var(--sub);margin-top:2px}
+.tx .a{font-weight:700;font-variant-numeric:tabular-nums}
+
+/* settings */
+.mrow{display:grid;grid-template-columns:1fr 6.5em auto auto auto;gap:6px;align-items:center;margin-bottom:6px}
+.mrow input{padding:8px}
+.ic{width:40px;height:40px;border-radius:9px;background:var(--chip);border:2px solid var(--chip-line);font-weight:700}
+.arow{border-bottom:1px solid var(--line);padding:10px 0}
+.arow:last-child{border:0}
+.arow .h{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.arow .h input[type=text]{flex:1;padding:8px}
+.tg{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);white-space:nowrap}
+.tg input{width:auto}
+.note{font-size:12px;color:var(--sub);margin:6px 0 0;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>珈琲レジ</h1>
+    <div class="today">本日 <b id="hdrTotal">¥0</b><br><span id="hdrCount">0件</span></div>
+  </div>
+  <nav>
+    <button data-v="reg" class="on">レジ</button>
+    <button data-v="sales">売上</button>
+    <button data-v="set">設定</button>
+  </nav>
+</header>
+
+<main>
+  <!-- レジ -->
+  <section class="view on" id="v-reg">
+    <div class="reg">
+      <div>
+        <h2>メニュー（タップで追加）</h2>
+        <div class="menu" id="menu"></div>
+      </div>
+      <div class="side">
+        <h2>カート</h2>
+        <div class="card" id="cart"></div>
+        <h2>お客さま情報（任意・タップで選択／もう一度で解除）</h2>
+        <div class="card" id="attrs"></div>
+        <div id="cashBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 売上 -->
+  <section class="view" id="v-sales">
+    <div class="row" style="margin-top:6px">
+      <button class="btn sm" id="dPrev">◀</button>
+      <input type="date" id="dPick" style="width:auto;flex:1;max-width:200px">
+      <button class="btn sm" id="dNext">▶</button>
+      <select id="dRange" style="width:auto">
+        <option value="day">日</option><option value="month">月</option><option value="all">全期間</option>
+      </select>
+    </div>
+    <h2>サマリー</h2>
+    <div class="kpis" id="kpis"></div>
+    <h2>内訳</h2>
+    <div class="breaks" id="breaks"></div>
+    <h2>取引一覧</h2>
+    <div class="card" id="txs"></div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="view" id="v-set">
+    <h2>メニュー（品名・価格）</h2>
+    <div class="card">
+      <div id="menuEdit"></div>
+      <button class="btn sm" id="addItem">＋ 品目を追加</button>
+      <p class="note">割引やサービスはマイナス価格（例: -100）の品目として登録できます。</p>
+    </div>
+    <h2>お客さま情報の項目</h2>
+    <div class="card">
+      <div id="attrEdit"></div>
+      <button class="btn sm" id="addAttr">＋ 項目を追加</button>
+      <p class="note">選択肢はカンマ区切り。「固定」にした項目は会計後もリセットされません（支払方法・天気・出店場所など、その日ずっと同じもの向け）。</p>
+    </div>
+    <h2>データ</h2>
+    <div class="card">
+      <div class="row">
+        <button class="btn sm" id="csv">CSV書き出し（全期間）</button>
+        <button class="btn sm" id="bk">バックアップ(JSON)</button>
+        <label class="btn sm">復元<input type="file" id="rs" accept=".json,application/json" hidden></label>
+        <button class="btn sm danger" id="wipe">全売上を削除</button>
+      </div>
+      <p class="note">データはこの端末のブラウザ内にだけ保存されます。定期的にバックアップしてください。CSVは1品目1行で、Excel・スプレッドシートのピボット集計にそのまま使えます。</p>
+    </div>
+  </section>
+</main>
+
+<div class="bar" id="bar">
+  <div class="tot"><small id="barCnt">0点</small><b id="barTot">¥0</b></div>
+  <button class="btn" id="clr">クリア</button>
+  <button class="btn pri" id="pay" disabled>会計</button>
+</div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">取り消し</button></div>
+
+<script>
+'use strict';
+const CFG_KEY='cpos:config:v1', SALES_KEY='cpos:sales:v1';
+const DEFAULT_CFG={
+  menu:[
+    {id:'m1',name:'ドリップコーヒー',price:500},
+    {id:'m2',name:'アイスコーヒー',price:500},
+    {id:'m3',name:'カフェラテ',price:600},
+    {id:'m4',name:'アイスラテ',price:600},
+    {id:'m5',name:'本日の豆 100g',price:1200},
+    {id:'m6',name:'ドリップバッグ',price:200},
+    {id:'m7',name:'焼き菓子',price:300},
+    {id:'m8',name:'マイカップ割',price:-50},
+  ],
+  attrs:[
+    {key:'age',label:'年代',options:['10代','20代','30代','40代','50代','60代+'],on:true,sticky:false},
+    {key:'gender',label:'性別',options:['男性','女性','その他'],on:true,sticky:false},
+    {key:'rel',label:'関係',options:['知人','知人の紹介','一般'],on:true,sticky:false},
+    {key:'visit',label:'来店',options:['初めて','2回目','常連'],on:true,sticky:false},
+    {key:'src',label:'きっかけ',options:['通りがかり','SNS','口コミ','イベント','チラシ','その他'],on:true,sticky:false},
+    {key:'party',label:'人数',options:['1人','2人','3人','4人+'],on:true,sticky:false},
+    {key:'pay',label:'支払',options:['現金','PayPay','カード','交通系IC','その他'],on:true,sticky:true},
+    {key:'weather',label:'天気',options:['晴れ','くもり','雨','雪'],on:true,sticky:true},
+    {key:'place',label:'出店場所',options:['店舗','マルシェ','イベント','オンライン'],on:true,sticky:true},
+  ]
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen=n=>(n<0?'-¥':'¥')+Math.abs(n).toLocaleString('ja-JP');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('保存に失敗しました（容量不足の可能性）')}}
+
+let cfg=load(CFG_KEY,null)||JSON.parse(JSON.stringify(DEFAULT_CFG));
+cfg.attrs=cfg.attrs.filter(a=>a.key!=='style'); // 持ち帰り専業のため「利用」項目は廃止
+let sales=load(SALES_KEY,[]);
+let cart={};            // menuId -> qty
+let sel={};             // attrKey -> value
+let tendered=null;      // 預かり金
+const stickySaved=load('cpos:sticky:v1',{});
+cfg.attrs.forEach(a=>{if(a.sticky&&stickySaved[a.key])sel[a.key]=stickySaved[a.key]});
+
+const saveCfg=()=>save(CFG_KEY,cfg);
+const saveSales=()=>save(SALES_KEY,sales);
+const saveSticky=()=>{const o={};cfg.attrs.forEach(a=>{if(a.sticky&&sel[a.key])o[a.key]=sel[a.key]});save('cpos:sticky:v1',o)};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+  $('#bar').style.display=b.dataset.v==='reg'?'flex':'none';
+  $('#toast').classList.remove('on');
+  if(b.dataset.v==='sales')renderSales();
+  if(b.dataset.v==='set')renderSettings();
+  if(b.dataset.v==='reg')renderReg();
+  window.scrollTo(0,0);
+});
+
+/* ---------- register ---------- */
+function cartLines(){return cfg.menu.filter(m=>cart[m.id]>0).map(m=>({name:m.name,price:m.price,qty:cart[m.id]}))}
+function cartTotal(){return cartLines().reduce((s,l)=>s+l.price*l.qty,0)}
+function renderReg(){
+  $('#menu').innerHTML=cfg.menu.map(m=>`<button class="item${cart[m.id]?' in':''}" data-id="${m.id}"><span class="n">${esc(m.name)}</span><span class="p">${yen(m.price)}</span>${cart[m.id]?`<span class="q">${cart[m.id]}</span>`:''}</button>`).join('')||'<div class="empty">設定タブでメニューを登録してください</div>';
+  const lines=cfg.menu.filter(m=>cart[m.id]>0);
+  $('#cart').innerHTML=lines.length?lines.map(m=>`<div class="cart-line"><span class="nm">${esc(m.name)}</span><button class="qb" data-dec="${m.id}">−</button><span style="min-width:1.5em;text-align:center">${cart[m.id]}</span><button class="qb" data-inc="${m.id}">＋</button><span class="sum">${yen(m.price*cart[m.id])}</span></div>`).join(''):'<div class="empty">メニューをタップすると追加されます</div>';
+  $('#attrs').innerHTML=cfg.attrs.filter(a=>a.on).map(a=>`<div class="grp"><div class="lb">${esc(a.label)}${a.sticky?'<span class="pin">固定</span>':''}</div><div class="chips">${a.options.map(o=>`<button class="chip${sel[a.key]===o?' on':''}" data-k="${a.key}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('');
+  renderCash(); renderBar();
+}
+function renderCash(){
+  const t=cartTotal(), payAttr=cfg.attrs.find(a=>a.key==='pay');
+  const isCash=payAttr&&payAttr.on&&sel.pay==='現金';
+  if(!isCash||t<=0){$('#cashBox').innerHTML='';tendered=null;return}
+  const opts=[...new Set([t,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000,5000,10000].filter(v=>v>=t))].slice(0,5);
+  const ch=tendered==null?'':(tendered>=t?`おつり <span>${yen(tendered-t)}</span>`:`不足 ${yen(t-tendered)}`);
+  $('#cashBox').innerHTML=`<h2>お預かり（現金）</h2><div class="card cash">${opts.map(v=>`<button class="chip${tendered===v?' on':''}" data-tend="${v}">${v===t?'ちょうど':yen(v)}</button>`).join('')}<span class="change${tendered!=null&&tendered<t?' short':''}">${ch}</span></div>`;
+}
+function renderBar(){
+  const n=Object.values(cart).reduce((s,q)=>s+q,0), t=cartTotal();
+  $('#barCnt').textContent=n+'点';
+  $('#barTot').textContent=yen(t);
+  $('#pay').disabled=n===0;
+  const today=dayKey(new Date()), ts=sales.filter(s=>dayKey(new Date(s.ts))===today);
+  $('#hdrTotal').textContent=yen(ts.reduce((s,x)=>s+x.total,0));
+  $('#hdrCount').textContent=ts.length+'件';
+}
+$('#v-reg').addEventListener('click',e=>{
+  const it=e.target.closest('.item'); if(it){const id=it.dataset.id;cart[id]=(cart[id]||0)+1;if(navigator.vibrate)navigator.vibrate(8);renderReg();return}
+  const inc=e.target.closest('[data-inc]'); if(inc){cart[inc.dataset.inc]++;renderReg();return}
+  const dec=e.target.closest('[data-dec]'); if(dec){const id=dec.dataset.dec;cart[id]--;if(cart[id]<=0)delete cart[id];renderReg();return}
+  const ch=e.target.closest('.chip[data-k]'); if(ch){const k=ch.dataset.k,o=ch.dataset.o;sel[k]=sel[k]===o?undefined:o;if(!sel[k])delete sel[k];saveSticky();renderReg();return}
+  const td=e.target.closest('[data-tend]'); if(td){const v=+td.dataset.tend;tendered=tendered===v?null:v;renderCash();return}
+});
+$('#clr').onclick=()=>{cart={};tendered=null;cfg.attrs.forEach(a=>{if(!a.sticky)delete sel[a.key]});renderReg()};
+let lastId=null,toastT=null;
+$('#pay').onclick=()=>{
+  const items=cartLines(); if(!items.length)return;
+  const attrs={}; cfg.attrs.forEach(a=>{if(a.on&&sel[a.key])attrs[a.key]=sel[a.key]});
+  const rec={id:uid(),ts:Date.now(),items,total:cartTotal(),attrs};
+  if(tendered!=null)rec.tendered=tendered;
+  sales.push(rec); saveSales(); lastId=rec.id;
+  const change=tendered!=null&&tendered>=rec.total?` / おつり ${yen(tendered-rec.total)}`:'';
+  $('#clr').onclick();
+  toast(`${yen(rec.total)} 記録しました${change}`);
+};
+function toast(msg){$('#toastMsg').textContent=msg;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
+$('#undo').onclick=()=>{if(!lastId)return;const r=sales.find(s=>s.id===lastId);sales=sales.filter(s=>s.id!==lastId);saveSales();lastId=null;
+  if(r){r.items.forEach(l=>{const m=cfg.menu.find(m=>m.name===l.name);if(m)cart[m.id]=l.qty});Object.assign(sel,r.attrs);if(r.tendered!=null)tendered=r.tendered}
+  $('#toast').classList.remove('on');renderReg()};
+
+/* ---------- sales ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+$('#dPick').value=dayKey(new Date());
+$('#dPick').onchange=renderSales; $('#dRange').onchange=renderSales;
+function shift(n){const d=new Date($('#dPick').value+'T00:00');if($('#dRange').value==='month')d.setMonth(d.getMonth()+n);else d.setDate(d.getDate()+n);$('#dPick').value=dayKey(d);renderSales()}
+$('#dPrev').onclick=()=>shift(-1); $('#dNext').onclick=()=>shift(1);
+function inRange(){
+  const r=$('#dRange').value,v=$('#dPick').value||dayKey(new Date());
+  if(r==='all')return sales;
+  return sales.filter(s=>{const k=dayKey(new Date(s.ts));return r==='day'?k===v:k.slice(0,7)===v.slice(0,7)});
+}
+function bars(title,map,unit){
+  const rows=Object.entries(map).sort((a,b)=>b[1].amt-a[1].amt);
+  if(!rows.length)return '';
+  const max=Math.max(...rows.map(r=>Math.abs(r[1].amt)),1);
+  return `<div class="card brk"><h3>${esc(title)}</h3>${rows.map(([k,v])=>`<div class="br"><span>${esc(k)}</span><span class="tr"><span class="fl" style="width:${Math.max(2,Math.abs(v.amt)/max*100)}%"></span></span><span class="v"><b>${yen(v.amt)}</b> ${v.n}${unit}</span></div>`).join('')}</div>`;
+}
+function renderSales(){
+  const list=inRange().slice().sort((a,b)=>b.ts-a.ts);
+  const total=list.reduce((s,x)=>s+x.total,0), n=list.length;
+  const cups=list.reduce((s,x)=>s+x.items.filter(i=>i.price>0).reduce((a,i)=>a+i.qty,0),0);
+  $('#kpis').innerHTML=[['売上',yen(total)],['客数（会計）',n+'件'],['客単価',n?yen(Math.round(total/n)):'—'],['販売点数',cups+'点']].map(([a,b])=>`<div class="kpi"><small>${a}</small><b>${b}</b></div>`).join('');
+  const byItem={},byHour={},byAttr={};
+  list.forEach(s=>{
+    s.items.forEach(i=>{const o=byItem[i.name]||(byItem[i.name]={amt:0,n:0});o.amt+=i.price*i.qty;o.n+=i.qty});
+    const h=new Date(s.ts).getHours()+'時';const oh=byHour[h]||(byHour[h]={amt:0,n:0});oh.amt+=s.total;oh.n++;
+    cfg.attrs.forEach(a=>{const v=s.attrs[a.key]||'未入力';const m=byAttr[a.key]||(byAttr[a.key]={});const o=m[v]||(m[v]={amt:0,n:0});o.amt+=s.total;o.n++});
+  });
+  const hourSorted={};Object.keys(byHour).sort((a,b)=>parseInt(a)-parseInt(b)).forEach(k=>hourSorted[k]=byHour[k]);
+  let html=bars('品目別',byItem,'点');
+  // 時間帯は時刻順で表示
+  if(Object.keys(hourSorted).length){const max=Math.max(...Object.values(hourSorted).map(v=>v.amt),1);
+    html+=`<div class="card brk"><h3>時間帯別</h3>${Object.entries(hourSorted).map(([k,v])=>`<div class="br"><span>${k}</span><span class="tr"><span class="fl" style="width:${Math.max(2,v.amt/max*100)}%"></span></span><span class="v"><b>${yen(v.amt)}</b> ${v.n}件</span></div>`).join('')}</div>`}
+  cfg.attrs.forEach(a=>{if(byAttr[a.key]&&!(Object.keys(byAttr[a.key]).length===1&&byAttr[a.key]['未入力']))html+=bars(a.label+'別',byAttr[a.key],'件')});
+  $('#breaks').innerHTML=html||'<div class="card empty">この期間の売上はまだありません</div>';
+  const showDate=$('#dRange').value!=='day';
+  $('#txs').innerHTML=list.length?list.map(s=>{const d=new Date(s.ts);return `<div class="tx"><span class="t">${showDate?(d.getMonth()+1)+'/'+d.getDate()+'<br>':''}${pad(d.getHours())}:${pad(d.getMinutes())}</span><div class="d"><div class="its">${s.items.map(i=>esc(i.name)+(i.qty>1?'×'+i.qty:'')).join('、')}</div><div class="at">${Object.values(s.attrs).map(esc).join(' · ')||'属性なし'}</div></div><span class="a">${yen(s.total)}</span><button class="btn sm danger" data-del="${s.id}">削除</button></div>`}).join(''):'<div class="empty">取引はありません</div>';
+}
+$('#txs').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(!confirm('この取引を削除しますか？'))return;sales=sales.filter(s=>s.id!==b.dataset.del);saveSales();renderSales();renderBar()});
+
+/* ---------- settings ---------- */
+function renderSettings(){
+  $('#menuEdit').innerHTML=cfg.menu.map((m,i)=>`<div class="mrow" data-i="${i}"><input type="text" value="${esc(m.name)}" data-f="name" placeholder="品名"><input type="number" inputmode="numeric" value="${m.price}" data-f="price" placeholder="価格"><button class="ic" data-mv="-1">↑</button><button class="ic" data-mv="1">↓</button><button class="ic" data-rm style="color:var(--danger)">✕</button></div>`).join('');
+  $('#attrEdit').innerHTML=cfg.attrs.map((a,i)=>`<div class="arow" data-i="${i}"><div class="h"><input type="text" value="${esc(a.label)}" data-f="label"><label class="tg"><input type="checkbox" data-f="on"${a.on?' checked':''}>表示</label><label class="tg"><input type="checkbox" data-f="sticky"${a.sticky?' checked':''}>固定</label><button class="ic" data-mv="-1">↑</button><button class="ic" data-mv="1">↓</button><button class="ic" data-rm style="color:var(--danger)">✕</button></div><input type="text" value="${esc(a.options.join(','))}" data-f="options" placeholder="選択肢をカンマ区切りで"></div>`).join('');
+}
+function bindList(rootSel,arrName){
+  const root=$(rootSel);
+  root.addEventListener('change',e=>{const row=e.target.closest('[data-i]');if(!row)return;const o=cfg[arrName][+row.dataset.i],f=e.target.dataset.f;
+    if(f==='price')o.price=Math.round(+e.target.value||0);
+    else if(f==='on'||f==='sticky'){o[f]=e.target.checked;if(f==='sticky')saveSticky()}
+    else if(f==='options')o.options=e.target.value.split(/[,、，]/).map(s=>s.trim()).filter(Boolean);
+    else o[f]=e.target.value.trim()||o[f];
+    saveCfg();});
+  root.addEventListener('click',e=>{const row=e.target.closest('[data-i]');if(!row)return;const i=+row.dataset.i,arr=cfg[arrName];
+    const mv=e.target.closest('[data-mv]');if(mv){const j=i+(+mv.dataset.mv);if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];saveCfg();renderSettings();return}
+    if(e.target.closest('[data-rm]')){const nm=arr[i].name||arr[i].label;if(!confirm(`「${nm}」を削除しますか？（過去の売上記録は残ります）`))return;if(arrName==='menu')delete cart[arr[i].id];arr.splice(i,1);saveCfg();renderSettings()}});
+}
+bindList('#menuEdit','menu'); bindList('#attrEdit','attrs');
+$('#addItem').onclick=()=>{cfg.menu.push({id:'m'+uid(),name:'新しい品目',price:500});saveCfg();renderSettings();const ins=document.querySelectorAll('#menuEdit input[data-f=name]');ins[ins.length-1].select()};
+$('#addAttr').onclick=()=>{cfg.attrs.push({key:'a'+uid(),label:'新しい項目',options:['A','B'],on:true,sticky:false});saveCfg();renderSettings()};
+
+function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+$('#csv').onclick=()=>{
+  const keys=[...new Set([...cfg.attrs.map(a=>a.key),...sales.flatMap(s=>Object.keys(s.attrs))])];
+  const label=k=>(cfg.attrs.find(a=>a.key===k)||{label:k}).label;
+  const head=['取引ID','日付','時刻','曜日','品名','単価','数量','小計','会計合計',...keys.map(label)];
+  const W='日月火水木金土';
+  const rows=sales.slice().sort((a,b)=>a.ts-b.ts).flatMap(s=>{const d=new Date(s.ts);return s.items.map(i=>[s.id,dayKey(d),`${pad(d.getHours())}:${pad(d.getMinutes())}`,W[d.getDay()],i.name,i.price,i.qty,i.price*i.qty,s.total,...keys.map(k=>s.attrs[k]||'')])});
+  download(`coffee-sales-${dayKey(new Date())}.csv`,'﻿'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv');
+};
+$('#bk').onclick=()=>download(`coffee-pos-backup-${dayKey(new Date())}.json`,JSON.stringify({v:1,cfg,sales},null,1),'application/json');
+$('#rs').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.cfg||!Array.isArray(d.sales))throw 0;if(!confirm(`バックアップ（売上${d.sales.length}件）で現在のデータを置き換えますか？`))return;cfg=d.cfg;sales=d.sales;saveCfg();saveSales();renderSettings();renderBar();alert('復元しました')}catch(x){alert('読み込めないファイルです')}};r.readAsText(f);e.target.value=''};
+$('#wipe').onclick=()=>{if(!sales.length)return;if(!confirm(`売上記録${sales.length}件をすべて削除します。元に戻せません。よろしいですか？`))return;sales=[];saveSales();renderBar();alert('削除しました')};
+
+renderReg();
+</script>
+</body>
+</html>
