@@ -105,6 +105,25 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .tx .d .its{font-size:14px;color:var(--ink)}
 .tx .d .at{color:var(--sub);margin-top:2px}
 .tx .a{font-weight:700;font-variant-numeric:tabular-nums}
+.tx{cursor:pointer}
+.tx:active{background:var(--accent-soft)}
+.tx .ed{color:var(--accent);font-weight:700;font-size:14px;white-space:nowrap;align-self:center}
+
+/* edit sheet */
+.sheet{position:fixed;inset:0;z-index:20;display:none;background:rgba(0,0,0,.45)}
+.sheet.on{display:flex;align-items:flex-end;justify-content:center}
+.sheet .pn{background:var(--bg);width:100%;max-width:640px;max-height:94vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column}
+@media (min-width:700px){.sheet.on{align-items:center}.sheet .pn{border-radius:16px}}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--card);border-radius:16px 16px 0 0}
+.sheet .hd b{font-size:17px}
+.sheet .bd{overflow:auto;padding:4px 16px 16px;-webkit-overflow-scrolling:touch}
+.sheet .ft{display:flex;gap:8px;padding:12px 16px calc(12px + var(--safe-b));border-top:1px solid var(--line);background:var(--card)}
+.sheet .ft .btn.pri{flex:1}
+.sheet .adds{display:flex;flex-wrap:wrap;gap:8px}
+.sheet .adds .chip{font-size:14px;min-height:42px}
+.sheet .adds .chip::before{content:"＋ "}
+.sheet .tot{display:flex;justify-content:space-between;align-items:baseline;padding-top:10px;margin-top:4px;border-top:2px solid var(--line);font-weight:700}
+.sheet .tot b{font-size:22px;font-variant-numeric:tabular-nums}
 
 /* settings */
 .mrow{display:grid;grid-template-columns:1fr 6.5em auto auto auto;gap:6px;align-items:center;margin-bottom:6px}
@@ -164,7 +183,10 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
     <div class="kpis" id="kpis"></div>
     <h2>内訳</h2>
     <div class="breaks" id="breaks"></div>
-    <h2>取引一覧</h2>
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <h2>取引一覧（タップで編集）</h2>
+      <button class="btn sm" id="addTx" style="margin-bottom:6px">＋ 取引を追加</button>
+    </div>
     <div class="card" id="txs"></div>
   </section>
 
@@ -201,6 +223,16 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
   <button class="btn pri" id="pay" disabled>会計</button>
 </div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">取り消し</button></div>
+<div class="sheet" id="sheet">
+  <div class="pn" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+    <div class="hd"><b id="edTitle">取引の編集</b><button class="btn sm" data-act="close">閉じる</button></div>
+    <div class="bd" id="edBody"></div>
+    <div class="ft">
+      <button class="btn danger" data-act="del" id="edDel">削除</button>
+      <button class="btn pri" data-act="save" id="edSave">保存</button>
+    </div>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -306,7 +338,7 @@ $('#pay').onclick=()=>{
   $('#clr').onclick();
   toast(`${yen(rec.total)} 記録しました${change}`);
 };
-function toast(msg){$('#toastMsg').textContent=msg;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
+function toast(msg,undo=true){$('#undo').style.display=undo?'':'none';$('#toastMsg').textContent=msg;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
 $('#undo').onclick=()=>{if(!lastId)return;const r=sales.find(s=>s.id===lastId);sales=sales.filter(s=>s.id!==lastId);saveSales();lastId=null;
   if(r){r.items.forEach(l=>{const m=cfg.menu.find(m=>m.name===l.name);if(m)cart[m.id]=l.qty});Object.assign(sel,r.attrs);if(r.tendered!=null)tendered=r.tendered}
   $('#toast').classList.remove('on');renderReg()};
@@ -348,9 +380,68 @@ function renderSales(){
   cfg.attrs.forEach(a=>{if(byAttr[a.key]&&!(Object.keys(byAttr[a.key]).length===1&&byAttr[a.key]['未入力']))html+=bars(a.label+'別',byAttr[a.key],'件')});
   $('#breaks').innerHTML=html||'<div class="card empty">この期間の売上はまだありません</div>';
   const showDate=$('#dRange').value!=='day';
-  $('#txs').innerHTML=list.length?list.map(s=>{const d=new Date(s.ts);return `<div class="tx"><span class="t">${showDate?(d.getMonth()+1)+'/'+d.getDate()+'<br>':''}${pad(d.getHours())}:${pad(d.getMinutes())}</span><div class="d"><div class="its">${s.items.map(i=>esc(i.name)+(i.qty>1?'×'+i.qty:'')).join('、')}</div><div class="at">${Object.values(s.attrs).map(esc).join(' · ')||'属性なし'}</div></div><span class="a">${yen(s.total)}</span><button class="btn sm danger" data-del="${s.id}">削除</button></div>`}).join(''):'<div class="empty">取引はありません</div>';
+  $('#txs').innerHTML=list.length?list.map(s=>{const d=new Date(s.ts);return `<div class="tx"><span class="t">${showDate?(d.getMonth()+1)+'/'+d.getDate()+'<br>':''}${pad(d.getHours())}:${pad(d.getMinutes())}</span><div class="d"><div class="its">${s.items.map(i=>esc(i.name)+(i.qty>1?'×'+i.qty:'')).join('、')}</div><div class="at">${Object.values(s.attrs).map(esc).join(' · ')||'属性なし'}</div></div><span class="a">${yen(s.total)}</span><span class="ed">編集 ›</span></div>`.replace('<div class="tx">',`<div class="tx" data-edit="${s.id}">`)}).join(''):'<div class="empty">取引はありません</div>';
 }
-$('#txs').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(!confirm('この取引を削除しますか？'))return;sales=sales.filter(s=>s.id!==b.dataset.del);saveSales();renderSales();renderBar()});
+$('#txs').addEventListener('click',e=>{const r=e.target.closest('[data-edit]');if(r)openEdit(r.dataset.edit)});
+$('#addTx').onclick=()=>openEdit(null);
+
+/* ---------- edit sheet ---------- */
+let ed=null; // 編集中の取引のコピー {id|null, ts, items, attrs}
+const toLocalInput=ts=>{const d=new Date(ts);return `${dayKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const edTotal=()=>ed.items.reduce((s,i)=>s+i.price*i.qty,0);
+function openEdit(id){
+  const s=id&&sales.find(x=>x.id===id);
+  if(id&&!s)return;
+  if(s)ed={id,ts:s.ts,items:s.items.map(i=>({...i})),attrs:{...s.attrs}};
+  else{ // 新規：表示中の日付＋現在時刻
+    const now=new Date(),d=new Date(($('#dPick').value||dayKey(now))+'T00:00');
+    if($('#dRange').value==='day')d.setHours(now.getHours(),now.getMinutes());else d.setTime(now.getTime());
+    ed={id:null,ts:d.getTime(),items:[],attrs:{}};
+  }
+  $('#edTitle').textContent=s?'取引の編集':'取引を追加';
+  $('#edDel').style.display=s?'':'none';
+  renderEdit();
+  $('#sheet').classList.add('on');document.body.style.overflow='hidden';
+  $('#edBody').scrollTop=0;
+}
+function closeEdit(){ed=null;$('#sheet').classList.remove('on');document.body.style.overflow=''}
+function renderEdit(){
+  const lines=ed.items.map((i,n)=>`<div class="cart-line"><span class="nm">${esc(i.name)}<br><small style="color:var(--sub);font-weight:400">${yen(i.price)}</small></span><button class="qb" data-edec="${n}" aria-label="減らす">−</button><span style="min-width:1.5em;text-align:center">${i.qty}</span><button class="qb" data-einc="${n}" aria-label="増やす">＋</button><span class="sum">${yen(i.price*i.qty)}</span></div>`).join('')||'<div class="empty">品目がありません。下から追加してください</div>';
+  const keys=new Set(cfg.attrs.filter(a=>a.on).map(a=>a.key));
+  const extra=Object.keys(ed.attrs).filter(k=>!keys.has(k)); // 設定から消えた項目の値は表示だけ
+  $('#edBody').innerHTML=`
+    <h2>日時</h2><input type="datetime-local" id="edTs" value="${toLocalInput(ed.ts)}">
+    <h2>品目</h2><div class="card">${lines}<div class="tot"><span>合計</span><b>${yen(edTotal())}</b></div></div>
+    <h2>品目を追加</h2><div class="adds">${cfg.menu.map(m=>`<button class="chip" data-eadd="${m.id}">${esc(m.name)} ${yen(m.price)}</button>`).join('')}</div>
+    <h2>お客さま情報</h2><div class="card">${cfg.attrs.filter(a=>a.on).map(a=>`<div class="grp"><div class="lb">${esc(a.label)}</div><div class="chips">${a.options.map(o=>`<button class="chip${ed.attrs[a.key]===o?' on':''}" data-ek="${a.key}" data-eo="${esc(o)}">${esc(o)}</button>`).join('')}${ed.attrs[a.key]&&!a.options.includes(ed.attrs[a.key])?`<button class="chip on" data-ek="${a.key}" data-eo="${esc(ed.attrs[a.key])}">${esc(ed.attrs[a.key])}</button>`:''}</div></div>`).join('')}
+    ${extra.length?`<p class="note">設定にない項目の値（そのまま保持）: ${extra.map(k=>esc(ed.attrs[k])).join(' · ')}</p>`:''}</div>`;
+  $('#edSave').disabled=!ed.items.length;
+}
+$('#sheet').addEventListener('click',e=>{
+  if(!ed)return;
+  if(e.target===$('#sheet')){closeEdit();return}
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.einc!=null){ed.items[+t.dataset.einc].qty++;renderEditKeep();return}
+  if(t.dataset.edec!=null){const i=ed.items[+t.dataset.edec];i.qty--;if(i.qty<=0)ed.items.splice(+t.dataset.edec,1);renderEditKeep();return}
+  if(t.dataset.eadd){const m=cfg.menu.find(m=>m.id===t.dataset.eadd);if(!m)return;const l=ed.items.find(i=>i.name===m.name&&i.price===m.price);if(l)l.qty++;else ed.items.push({name:m.name,price:m.price,qty:1});renderEditKeep();return}
+  if(t.dataset.ek){const k=t.dataset.ek,o=t.dataset.eo;if(ed.attrs[k]===o)delete ed.attrs[k];else ed.attrs[k]=o;renderEditKeep();return}
+  const act=t.dataset.act;
+  if(act==='close')closeEdit();
+  if(act==='del'){if(!confirm('この取引を削除しますか？'))return;sales=sales.filter(s=>s.id!==ed.id);saveSales();closeEdit();renderSales();renderBar();toastMsgOnly('取引を削除しました')}
+  if(act==='save'){
+    if(!ed.items.length)return;
+    const v=$('#edTs').value,ts=v?new Date(v).getTime():ed.ts;
+    if(isNaN(ts)){alert('日時が正しくありません');return}
+    const total=edTotal();
+    if(ed.id){const s=sales.find(x=>x.id===ed.id);if(s){if(s.total!==total)delete s.tendered;Object.assign(s,{ts,items:ed.items,attrs:ed.attrs,total,edited:Date.now()})}}
+    else sales.push({id:uid(),ts,items:ed.items,attrs:ed.attrs,total,added:Date.now()});
+    const wasNew=!ed.id;saveSales();closeEdit();renderSales();renderBar();toastMsgOnly(wasNew?`${yen(total)} を追加しました`:'取引を更新しました');
+  }
+});
+// 日時入力の値を保ったまま再描画
+function renderEditKeep(){const v=$('#edTs')&&$('#edTs').value,sc=$('#edBody').scrollTop;if(v){const t=new Date(v).getTime();if(!isNaN(t))ed.ts=t}renderEdit();$('#edBody').scrollTop=sc}
+function toastMsgOnly(msg){lastId=null;toast(msg,false)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ed)closeEdit()});
 
 /* ---------- settings ---------- */
 function renderSettings(){
