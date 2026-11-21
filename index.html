@@ -225,7 +225,7 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       <div class="chips" id="sqPays"></div>
       <div style="font-weight:700;font-size:14px;margin:14px 0 6px">コールバックURL（Square側に登録）</div>
       <div class="row"><input type="text" id="sqCb" readonly style="flex:1;min-width:0;width:auto;font-size:14px"><button class="btn sm" id="sqCopy">コピー</button></div>
-      <p class="note">設定手順：① developer.squareup.com/apps でアプリを作成し、アプリケーションID（本番用）をここに貼る ② 同じ画面の左メニュー「Point of Sale API」→「Web」の「Web Callback URL」に上のURLを登録して保存 ③ このiPhoneにSquare POSアプリを入れてログインしておく。<br>支払方法で上の項目を選んで会計すると、金額入りでSquareアプリが開きます。</p>
+      <p class="note">アプリケーションIDとコールバックURLは登録済みです（変更不要）。このiPhoneにSquare POSアプリを入れてログインしておいてください。<br>支払方法で上の項目を選んで会計すると、金額入りでSquareアプリが開きます。</p>
     </div>
     <h2>データ</h2>
     <div class="card">
@@ -307,7 +307,9 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert(
 
 let cfg=load(CFG_KEY,null)||JSON.parse(JSON.stringify(DEFAULT_CFG));
 cfg.attrs=cfg.attrs.filter(a=>a.key!=='style'); // 持ち帰り専業のため「利用」項目は廃止
+const SQ_DEFAULT_APP='sq0idp-k56bsG2BaO6mHp7ASVxI9g'; // Square Developer「珈琲レジ」の本番アプリケーションID（公開情報）
 if(!cfg.square)cfg.square={appId:'',payOpts:['Square','カード','交通系IC']};
+if(!cfg.square.appId)cfg.square.appId=SQ_DEFAULT_APP;
 if(!cfg.square.v2){const pa=cfg.attrs.find(a=>a.key==='pay');if(pa&&!pa.options.includes('Square'))pa.options.splice(pa.options[0]==='現金'?1:0,0,'Square');if(!cfg.square.payOpts.includes('Square'))cfg.square.payOpts.unshift('Square');cfg.square.v2=true;save(CFG_KEY,cfg)}
 let sales=load(SALES_KEY,[]);
 let cart={};            // menuId -> qty
@@ -375,6 +377,7 @@ $('#pay').onclick=()=>{
   const rec={id:uid(),ts:Date.now(),items,total:cartTotal(),attrs};
   if(tendered!=null)rec.tendered=tendered;
   if(squareApplies(rec.total)){startSquare(rec);return}
+  if(cfg.square.payOpts.includes(sel.pay)&&rec.total>0&&!cfg.square.appId){alert('SquareのアプリケーションIDが未設定のため、Squareを開けません。\n設定タブの「Square連携」を確認してください。');return}
   sales.push(rec); saveSales(); lastId=rec.id;
   const change=tendered!=null&&tendered>=rec.total?` / おつり ${yen(tendered-rec.total)}`:'';
   $('#clr').onclick();
@@ -549,7 +552,7 @@ function renderSqSet(){
   $('#sqCb').value=sqCallbackUrl();
   $('#sqPays').innerHTML=pa?pa.options.map(o=>`<button class="chip${s.payOpts.includes(o)?' on':''}" data-sqp="${esc(o)}">${esc(o)}</button>`).join(''):'<span class="note">「支払」項目がありません</span>';
 }
-$('#sqAppId').addEventListener('change',e=>{cfg.square.appId=e.target.value.trim();saveCfg();renderBar()});
+$('#sqAppId').addEventListener('change',e=>{cfg.square.appId=e.target.value.trim()||SQ_DEFAULT_APP;saveCfg();renderSqSet();renderBar()});
 $('#sqPays').addEventListener('click',e=>{const b=e.target.closest('[data-sqp]');if(!b)return;const o=b.dataset.sqp,l=cfg.square.payOpts,i=l.indexOf(o);if(i>=0)l.splice(i,1);else l.push(o);saveCfg();renderSqSet()});
 $('#sqCopy').onclick=async()=>{try{await navigator.clipboard.writeText(sqCallbackUrl());toast('コピーしました',false)}catch(e){$('#sqCb').select();toast('URLを選択しました。長押しでコピーしてください',false)}};
 let addingIdx=null; // 選択肢を入力中の項目
