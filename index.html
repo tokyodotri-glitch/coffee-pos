@@ -129,12 +129,25 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .mrow{display:grid;grid-template-columns:1fr 6.5em auto auto auto;gap:6px;align-items:center;margin-bottom:6px}
 .mrow input{padding:8px}
 .ic{width:40px;height:40px;border-radius:9px;background:var(--chip);border:2px solid var(--chip-line);font-weight:700}
-.arow{border-bottom:1px solid var(--line);padding:10px 0}
+.arow{border-bottom:1px solid var(--line);padding:14px 0}
+.arow:first-child{padding-top:2px}
 .arow:last-child{border:0}
-.arow .h{display:flex;gap:8px;align-items:center;margin-bottom:6px}
-.arow .h input[type=text]{flex:1;padding:8px}
-.tg{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--sub);white-space:nowrap}
-.tg input{width:auto}
+.arow.off .chips{opacity:.45}
+.arow .h{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.arow .h input[type=text]{flex:1;padding:8px;font-weight:700}
+.sws{display:flex;gap:8px;margin-bottom:10px}
+.sw{min-height:38px;padding:0 12px;border-radius:999px;border:2px solid var(--chip-line);font-size:14px;font-weight:600;color:var(--sub)}
+.sw::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid currentColor;margin-right:6px;vertical-align:-1px}
+.sw.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.sw.on::before{background:currentColor}
+.opt{display:inline-flex;align-items:stretch;border:2px solid var(--chip-line);border-radius:10px;background:var(--chip);overflow:hidden}
+.opt-n{padding:0 4px 0 14px;min-height:44px;font-size:16px;font-weight:600}
+.opt-x{width:40px;min-height:44px;font-size:20px;color:var(--sub);border-left:1px solid var(--line)}
+.opt-x:active{background:var(--danger);color:#fff}
+.chip.add{border-style:dashed;color:var(--accent);border-color:var(--accent)}
+.opt-add{display:flex;gap:6px;flex-basis:100%;align-items:center}
+.opt-add input{flex:1;min-width:0;width:auto;min-height:44px}
+.opt-add .btn{flex:none}
 .note{font-size:12px;color:var(--sub);margin:6px 0 0;line-height:1.6}
 </style>
 </head>
@@ -202,7 +215,7 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
     <div class="card">
       <div id="attrEdit"></div>
       <button class="btn sm" id="addAttr">＋ 項目を追加</button>
-      <p class="note">選択肢はカンマ区切り。「固定」にした項目は会計後もリセットされません（支払方法・天気・出店場所など、その日ずっと同じもの向け）。</p>
+      <p class="note">選択肢の名前をタップすると名前を変更、×で削除。「会計後も固定」にした項目は会計後もリセットされません（支払方法・天気・出店場所など、その日ずっと同じもの向け）。</p>
     </div>
     <h2>データ</h2>
     <div class="card">
@@ -299,7 +312,7 @@ function renderReg(){
   $('#menu').innerHTML=cfg.menu.map(m=>`<button class="item${cart[m.id]?' in':''}" data-id="${m.id}"><span class="n">${esc(m.name)}</span><span class="p">${yen(m.price)}</span>${cart[m.id]?`<span class="q">${cart[m.id]}</span>`:''}</button>`).join('')||'<div class="empty">設定タブでメニューを登録してください</div>';
   const lines=cfg.menu.filter(m=>cart[m.id]>0);
   $('#cart').innerHTML=lines.length?lines.map(m=>`<div class="cart-line"><span class="nm">${esc(m.name)}</span><button class="qb" data-dec="${m.id}">−</button><span style="min-width:1.5em;text-align:center">${cart[m.id]}</span><button class="qb" data-inc="${m.id}">＋</button><span class="sum">${yen(m.price*cart[m.id])}</span></div>`).join(''):'<div class="empty">メニューをタップすると追加されます</div>';
-  $('#attrs').innerHTML=cfg.attrs.filter(a=>a.on).map(a=>`<div class="grp"><div class="lb">${esc(a.label)}${a.sticky?'<span class="pin">固定</span>':''}</div><div class="chips">${a.options.map(o=>`<button class="chip${sel[a.key]===o?' on':''}" data-k="${a.key}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('');
+  $('#attrs').innerHTML=cfg.attrs.filter(a=>a.on&&a.options.length).map(a=>`<div class="grp"><div class="lb">${esc(a.label)}${a.sticky?'<span class="pin">固定</span>':''}</div><div class="chips">${a.options.map(o=>`<button class="chip${sel[a.key]===o?' on':''}" data-k="${a.key}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`).join('');
   renderCash(); renderBar();
 }
 function renderCash(){
@@ -446,11 +459,42 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ed)closeEdit()});
 /* ---------- settings ---------- */
 function renderSettings(){
   $('#menuEdit').innerHTML=cfg.menu.map((m,i)=>`<div class="mrow" data-i="${i}"><input type="text" value="${esc(m.name)}" data-f="name" placeholder="品名"><input type="number" inputmode="numeric" value="${m.price}" data-f="price" placeholder="価格"><button class="ic" data-mv="-1">↑</button><button class="ic" data-mv="1">↓</button><button class="ic" data-rm style="color:var(--danger)">✕</button></div>`).join('');
-  $('#attrEdit').innerHTML=cfg.attrs.map((a,i)=>`<div class="arow" data-i="${i}"><div class="h"><input type="text" value="${esc(a.label)}" data-f="label"><label class="tg"><input type="checkbox" data-f="on"${a.on?' checked':''}>表示</label><label class="tg"><input type="checkbox" data-f="sticky"${a.sticky?' checked':''}>固定</label><button class="ic" data-mv="-1">↑</button><button class="ic" data-mv="1">↓</button><button class="ic" data-rm style="color:var(--danger)">✕</button></div><input type="text" value="${esc(a.options.join(','))}" data-f="options" placeholder="選択肢をカンマ区切りで"></div>`).join('');
+  renderAttrEdit();
 }
+let addingIdx=null; // 選択肢を入力中の項目
+function renderAttrEdit(){
+  $('#attrEdit').innerHTML=cfg.attrs.map((a,i)=>`<div class="arow${a.on?'':' off'}" data-i="${i}">
+    <div class="h"><input type="text" value="${esc(a.label)}" data-f="label" aria-label="項目名"><button class="ic" data-mv="-1" aria-label="上へ">↑</button><button class="ic" data-mv="1" aria-label="下へ">↓</button><button class="ic" data-rm style="color:var(--danger)" aria-label="項目を削除">✕</button></div>
+    <div class="sws"><button class="sw${a.on?' on':''}" data-tg="on">レジに表示</button><button class="sw${a.sticky?' on':''}" data-tg="sticky">会計後も固定</button></div>
+    <div class="chips">${a.options.map((o,j)=>`<span class="opt"><button class="opt-n" data-ren="${j}" title="タップで名前を変更">${esc(o)}</button><button class="opt-x" data-orm="${j}" aria-label="${esc(o)}を削除">×</button></span>`).join('')}${addingIdx===i
+      ?`<span class="opt-add"><input type="text" id="optIn" placeholder="新しい選択肢" enterkeyhint="done" autocomplete="off"><button class="btn sm pri" data-oadd>追加</button><button class="btn sm" data-oclose>完了</button></span>`
+      :`<button class="chip add" data-oopen>＋ 追加</button>`}</div>
+  </div>`).join('');
+  const inp=$('#optIn'); if(inp)inp.focus();
+}
+function addOption(i){
+  const a=cfg.attrs[i],inp=$('#optIn');if(!a||!inp)return;
+  const v=inp.value.trim();
+  if(!v){inp.focus();return}
+  if(a.options.includes(v)){alert(`「${v}」はすでにあります`);inp.select();return}
+  a.options.push(v);saveCfg();renderAttrEdit(); // 入力欄は開いたまま、続けて追加できる
+}
+$('#attrEdit').addEventListener('click',e=>{
+  const row=e.target.closest('[data-i]');if(!row)return;
+  const i=+row.dataset.i,a=cfg.attrs[i],t=e.target.closest('button');if(!t)return;
+  if(t.dataset.tg){a[t.dataset.tg]=!a[t.dataset.tg];if(t.dataset.tg==='sticky')saveSticky();saveCfg();renderAttrEdit();return}
+  if(t.dataset.orm!=null){const j=+t.dataset.orm,o=a.options[j];a.options.splice(j,1);if(sel[a.key]===o){delete sel[a.key];saveSticky()}saveCfg();renderAttrEdit();return}
+  if(t.dataset.ren!=null){const j=+t.dataset.ren,o=a.options[j],v=(prompt('選択肢の名前を変更（過去の記録は元の名前のまま残ります）',o)||'').trim();
+    if(!v||v===o)return;if(a.options.includes(v)){alert(`「${v}」はすでにあります`);return}
+    a.options[j]=v;if(sel[a.key]===o){sel[a.key]=v;saveSticky()}saveCfg();renderAttrEdit();return}
+  if(t.dataset.oopen!=null){addingIdx=i;renderAttrEdit();return}
+  if(t.dataset.oadd!=null){addOption(i);return}
+  if(t.dataset.oclose!=null){addingIdx=null;renderAttrEdit();return}
+});
+$('#attrEdit').addEventListener('keydown',e=>{if(e.target.id==='optIn'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();addOption(+e.target.closest('[data-i]').dataset.i)}});
 function bindList(rootSel,arrName){
   const root=$(rootSel);
-  root.addEventListener('change',e=>{const row=e.target.closest('[data-i]');if(!row)return;const o=cfg[arrName][+row.dataset.i],f=e.target.dataset.f;
+  root.addEventListener('change',e=>{const row=e.target.closest('[data-i]');if(!row)return;const o=cfg[arrName][+row.dataset.i],f=e.target.dataset.f;if(!f||!o)return;
     if(f==='price')o.price=Math.round(+e.target.value||0);
     else if(f==='on'||f==='sticky'){o[f]=e.target.checked;if(f==='sticky')saveSticky()}
     else if(f==='options')o.options=e.target.value.split(/[,、，]/).map(s=>s.trim()).filter(Boolean);
@@ -462,7 +506,11 @@ function bindList(rootSel,arrName){
 }
 bindList('#menuEdit','menu'); bindList('#attrEdit','attrs');
 $('#addItem').onclick=()=>{cfg.menu.push({id:'m'+uid(),name:'新しい品目',price:500});saveCfg();renderSettings();const ins=document.querySelectorAll('#menuEdit input[data-f=name]');ins[ins.length-1].select()};
-$('#addAttr').onclick=()=>{cfg.attrs.push({key:'a'+uid(),label:'新しい項目',options:['A','B'],on:true,sticky:false});saveCfg();renderSettings()};
+$('#addAttr').onclick=()=>{
+  const name=(prompt('新しい項目の名前（例：来店手段、購入目的）')||'').trim();if(!name)return;
+  cfg.attrs.push({key:'a'+uid(),label:name,options:[],on:true,sticky:false});addingIdx=cfg.attrs.length-1;saveCfg();renderSettings();
+  const rows=document.querySelectorAll('#attrEdit .arow');rows[rows.length-1].scrollIntoView({block:'center'});$('#optIn').focus();
+};
 
 function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
