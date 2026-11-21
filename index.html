@@ -293,7 +293,7 @@ const DEFAULT_CFG={
     {key:'visit',label:'来店',options:['初めて','2回目','常連'],on:true,sticky:false},
     {key:'src',label:'きっかけ',options:['通りがかり','SNS','口コミ','イベント','チラシ','その他'],on:true,sticky:false},
     {key:'party',label:'人数',options:['1人','2人','3人','4人+'],on:true,sticky:false},
-    {key:'pay',label:'支払',options:['現金','PayPay','カード','交通系IC','その他'],on:true,sticky:true},
+    {key:'pay',label:'支払',options:['現金','Square','PayPay','カード','交通系IC','その他'],on:true,sticky:true},
     {key:'weather',label:'天気',options:['晴れ','くもり','雨','雪'],on:true,sticky:true},
     {key:'place',label:'出店場所',options:['店舗','マルシェ','イベント','オンライン'],on:true,sticky:true},
   ]
@@ -307,7 +307,8 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert(
 
 let cfg=load(CFG_KEY,null)||JSON.parse(JSON.stringify(DEFAULT_CFG));
 cfg.attrs=cfg.attrs.filter(a=>a.key!=='style'); // 持ち帰り専業のため「利用」項目は廃止
-if(!cfg.square)cfg.square={appId:'',payOpts:['カード','交通系IC']};
+if(!cfg.square)cfg.square={appId:'',payOpts:['Square','カード','交通系IC']};
+if(!cfg.square.v2){const pa=cfg.attrs.find(a=>a.key==='pay');if(pa&&!pa.options.includes('Square'))pa.options.splice(pa.options[0]==='現金'?1:0,0,'Square');if(!cfg.square.payOpts.includes('Square'))cfg.square.payOpts.unshift('Square');cfg.square.v2=true;save(CFG_KEY,cfg)}
 let sales=load(SALES_KEY,[]);
 let cart={};            // menuId -> qty
 let sel={};             // attrKey -> value
@@ -389,6 +390,12 @@ $('#undo').onclick=()=>{if(!lastId)return;const r=sales.find(s=>s.id===lastId);s
 const SQ_PENDING_KEY='cpos:sqpending:v1';
 const SQ_ERR={payment_canceled:'Square側でキャンセルされました',not_logged_in:'Squareアプリにログインしていません',no_network_connection:'ネットワークに接続できません',could_not_perform:'Squareアプリに未完了の会計が残っています。Square側で終了してから、もう一度お試しください',user_not_active:'Squareアカウントが有効化されていません',amount_too_small:'金額が小さすぎます',amount_too_large:'金額が大きすぎます',unsupported_api_version:'Squareアプリを最新版に更新してください',unsupported_tender_type:'この支払方法はSquareで使えません',invalid_tender_type:'この支払方法はSquareで使えません',data_invalid:'連携データが正しくありません（アプリケーションIDとコールバックURLの設定を確認してください）',client_not_authorized_for_user:'このアプリケーションIDはログイン中のSquareアカウントで使えません'};
 const sqCallbackUrl=()=>location.origin+location.pathname;
+// 「Square」はSquareアプリ側で支払方法（カード・電子マネー・PayPayなど）を選ぶ
+function sqTenders(p){
+  if(/paypay/i.test(p))return['PAYPAY'];
+  if(p==='Square')return cfg.square.noPaypay?['CREDIT_CARD']:['CREDIT_CARD','PAYPAY'];
+  return['CREDIT_CARD'];
+}
 function squareApplies(total){const s=cfg.square;return !!(s&&s.appId&&total>0&&sel.pay&&s.payOpts.includes(sel.pay))}
 function startSquare(rec){
   rec.sq={st:'pending'};
@@ -396,7 +403,7 @@ function startSquare(rec){
   try{localStorage.setItem(SQ_PENDING_KEY,rec.id)}catch(e){}
   const data={amount_money:{amount:String(rec.total),currency_code:'JPY'},callback_url:sqCallbackUrl(),client_id:cfg.square.appId,version:'1.3',
     notes:rec.items.map(i=>i.name+(i.qty>1?'×'+i.qty:'')).join('、').slice(0,200),state:rec.id,
-    options:{supported_tender_types:/paypay/i.test(sel.pay)?['PAYPAY']:['CREDIT_CARD'],auto_return:true,skip_receipt:false}};
+    options:{supported_tender_types:sqTenders(sel.pay),auto_return:true,skip_receipt:false}};
   cart={};tendered=null;cfg.attrs.forEach(a=>{if(!a.sticky)delete sel[a.key]});renderReg();
   showSqConfirm(rec);
   location.href='square-commerce-v1://payment/create?data='+encodeURIComponent(JSON.stringify(data));
@@ -423,7 +430,11 @@ function handleSquareCallback(){
   if(!r){ // ホーム画面アプリとSafariで保存場所が別の場合など
     alert(d.status==='ok'?'Squareの決済は完了しました。\n会計を始めたアプリ（ホーム画面のアイコン）に戻り、「決済できた」を押してください。':'Squareの決済は完了していません：'+(SQ_ERR[d.error_code]||d.error_code||'不明なエラー'));return}
   if(d.status==='ok')sqResolve(r,true,d.transaction_id||d.client_transaction_id||'ok');
-  else{sqResolve(r,false);alert('Squareの決済は完了していません：'+(SQ_ERR[d.error_code]||d.error_code||'不明なエラー')+'\n会計内容はカートに戻しました。')}
+  else{
+    let extra='';
+    // PayPayがSquareで有効でない場合は、次回からカード・電子マネーのみで開く
+    if(/tender_type/.test(d.error_code||'')&&r.attrs.pay==='Square'&&!cfg.square.noPaypay){cfg.square.noPaypay=true;saveCfg();extra='\nPayPayを除いて開くように切り替えました。もう一度「Squareで会計」を押してください。'}
+    sqResolve(r,false);alert('Squareの決済は完了していません：'+(SQ_ERR[d.error_code]||d.error_code||'不明なエラー')+'\n会計内容はカートに戻しました。'+extra)}
 }
 
 /* ---------- sales ---------- */
