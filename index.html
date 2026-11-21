@@ -217,6 +217,16 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       <button class="btn sm" id="addAttr">＋ 項目を追加</button>
       <p class="note">選択肢の名前をタップすると名前を変更、×で削除。「会計後も固定」にした項目は会計後もリセットされません（支払方法・天気・出店場所など、その日ずっと同じもの向け）。</p>
     </div>
+    <h2>Square連携</h2>
+    <div class="card" id="sqSet">
+      <label style="font-weight:700;font-size:14px">アプリケーションID</label>
+      <input type="text" id="sqAppId" placeholder="sq0idp-…" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin:6px 0 12px">
+      <div style="font-weight:700;font-size:14px;margin-bottom:8px">Squareで決済する支払方法</div>
+      <div class="chips" id="sqPays"></div>
+      <div style="font-weight:700;font-size:14px;margin:14px 0 6px">コールバックURL（Square側に登録）</div>
+      <div class="row"><input type="text" id="sqCb" readonly style="flex:1;min-width:0;width:auto;font-size:14px"><button class="btn sm" id="sqCopy">コピー</button></div>
+      <p class="note">設定手順：① developer.squareup.com/apps でアプリを作成し、アプリケーションID（本番用）をここに貼る ② 同じ画面の左メニュー「Point of Sale API」→「Web」の「Web Callback URL」に上のURLを登録して保存 ③ このiPhoneにSquare POSアプリを入れてログインしておく。<br>支払方法で上の項目を選んで会計すると、金額入りでSquareアプリが開きます。</p>
+    </div>
     <h2>データ</h2>
     <div class="card">
       <div class="row">
@@ -236,6 +246,21 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
   <button class="btn pri" id="pay" disabled>会計</button>
 </div>
 <div class="toast" id="toast"><span id="toastMsg"></span><button id="undo">取り消し</button></div>
+<div class="sheet" id="sqBox">
+  <div class="pn" role="dialog" aria-modal="true" aria-labelledby="sqTitle" style="max-width:420px">
+    <div class="hd"><b id="sqTitle">Squareで決済中</b></div>
+    <div class="bd" style="padding:16px;text-align:center">
+      <div style="font-size:34px;font-weight:800;font-variant-numeric:tabular-nums" id="sqAmt">¥0</div>
+      <p style="margin:10px 0 0;line-height:1.7">Squareアプリで決済してください。<br>戻ってきたら結果を選んでください。</p>
+      <p class="note">Squareから自動で戻った場合は、この画面は自動で閉じます。</p>
+    </div>
+    <div class="ft" style="flex-wrap:wrap">
+      <button class="btn pri" data-sq="ok" style="flex-basis:100%">決済できた</button>
+      <button class="btn" data-sq="retry" style="flex:1;min-width:0;padding:0 8px">もう一度開く</button>
+      <button class="btn danger" data-sq="ng" style="flex:1;min-width:0;padding:0 8px">決済しなかった</button>
+    </div>
+  </div>
+</div>
 <div class="sheet" id="sheet">
   <div class="pn" role="dialog" aria-modal="true" aria-labelledby="edTitle">
     <div class="hd"><b id="edTitle">取引の編集</b><button class="btn sm" data-act="close">閉じる</button></div>
@@ -282,6 +307,7 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert(
 
 let cfg=load(CFG_KEY,null)||JSON.parse(JSON.stringify(DEFAULT_CFG));
 cfg.attrs=cfg.attrs.filter(a=>a.key!=='style'); // 持ち帰り専業のため「利用」項目は廃止
+if(!cfg.square)cfg.square={appId:'',payOpts:['カード','交通系IC']};
 let sales=load(SALES_KEY,[]);
 let cart={};            // menuId -> qty
 let sel={};             // attrKey -> value
@@ -328,6 +354,7 @@ function renderBar(){
   $('#barCnt').textContent=n+'点';
   $('#barTot').textContent=yen(t);
   $('#pay').disabled=n===0;
+  $('#pay').textContent=squareApplies(t)?'Squareで会計':'会計';
   const today=dayKey(new Date()), ts=sales.filter(s=>dayKey(new Date(s.ts))===today);
   $('#hdrTotal').textContent=yen(ts.reduce((s,x)=>s+x.total,0));
   $('#hdrCount').textContent=ts.length+'件';
@@ -346,15 +373,58 @@ $('#pay').onclick=()=>{
   const attrs={}; cfg.attrs.forEach(a=>{if(a.on&&sel[a.key])attrs[a.key]=sel[a.key]});
   const rec={id:uid(),ts:Date.now(),items,total:cartTotal(),attrs};
   if(tendered!=null)rec.tendered=tendered;
+  if(squareApplies(rec.total)){startSquare(rec);return}
   sales.push(rec); saveSales(); lastId=rec.id;
   const change=tendered!=null&&tendered>=rec.total?` / おつり ${yen(tendered-rec.total)}`:'';
   $('#clr').onclick();
   toast(`${yen(rec.total)} 記録しました${change}`);
 };
 function toast(msg,undo=true){$('#undo').style.display=undo?'':'none';$('#toastMsg').textContent=msg;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
+function restoreToCart(r){cart={};r.items.forEach(l=>{const m=cfg.menu.find(m=>m.name===l.name);if(m)cart[m.id]=l.qty});Object.assign(sel,r.attrs);if(r.tendered!=null)tendered=r.tendered}
 $('#undo').onclick=()=>{if(!lastId)return;const r=sales.find(s=>s.id===lastId);sales=sales.filter(s=>s.id!==lastId);saveSales();lastId=null;
-  if(r){r.items.forEach(l=>{const m=cfg.menu.find(m=>m.name===l.name);if(m)cart[m.id]=l.qty});Object.assign(sel,r.attrs);if(r.tendered!=null)tendered=r.tendered}
+  if(r)restoreToCart(r);
   $('#toast').classList.remove('on');renderReg()};
+
+/* ---------- Square 連携（Point of Sale API, Web） ---------- */
+const SQ_PENDING_KEY='cpos:sqpending:v1';
+const SQ_ERR={payment_canceled:'Square側でキャンセルされました',not_logged_in:'Squareアプリにログインしていません',no_network_connection:'ネットワークに接続できません',could_not_perform:'Squareアプリに未完了の会計が残っています。Square側で終了してから、もう一度お試しください',user_not_active:'Squareアカウントが有効化されていません',amount_too_small:'金額が小さすぎます',amount_too_large:'金額が大きすぎます',unsupported_api_version:'Squareアプリを最新版に更新してください',unsupported_tender_type:'この支払方法はSquareで使えません',invalid_tender_type:'この支払方法はSquareで使えません',data_invalid:'連携データが正しくありません（アプリケーションIDとコールバックURLの設定を確認してください）',client_not_authorized_for_user:'このアプリケーションIDはログイン中のSquareアカウントで使えません'};
+const sqCallbackUrl=()=>location.origin+location.pathname;
+function squareApplies(total){const s=cfg.square;return !!(s&&s.appId&&total>0&&sel.pay&&s.payOpts.includes(sel.pay))}
+function startSquare(rec){
+  rec.sq={st:'pending'};
+  sales.push(rec);saveSales();
+  try{localStorage.setItem(SQ_PENDING_KEY,rec.id)}catch(e){}
+  const data={amount_money:{amount:String(rec.total),currency_code:'JPY'},callback_url:sqCallbackUrl(),client_id:cfg.square.appId,version:'1.3',
+    notes:rec.items.map(i=>i.name+(i.qty>1?'×'+i.qty:'')).join('、').slice(0,200),state:rec.id,
+    options:{supported_tender_types:/paypay/i.test(sel.pay)?['PAYPAY']:['CREDIT_CARD'],auto_return:true,skip_receipt:false}};
+  cart={};tendered=null;cfg.attrs.forEach(a=>{if(!a.sticky)delete sel[a.key]});renderReg();
+  showSqConfirm(rec);
+  location.href='square-commerce-v1://payment/create?data='+encodeURIComponent(JSON.stringify(data));
+}
+function sqPendingRec(){let id=null;try{id=localStorage.getItem(SQ_PENDING_KEY)}catch(e){}const r=id&&sales.find(s=>s.id===id);return r&&r.sq&&r.sq.st==='pending'?r:null}
+function clearSqPending(){try{localStorage.removeItem(SQ_PENDING_KEY)}catch(e){}$('#sqBox').classList.remove('on')}
+function sqResolve(r,ok,info){
+  if(ok){r.sq={st:'ok',tx:info||'',manual:!info};saveSales();clearSqPending();renderReg();toast(`${yen(r.total)} Square決済を記録しました`,false)}
+  else{sales=sales.filter(s=>s.id!==r.id);saveSales();clearSqPending();restoreToCart(r);renderReg()}
+}
+function showSqConfirm(r){$('#sqAmt').textContent=yen(r.total);$('#sqBox').classList.add('on')}
+$('#sqBox').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(!b)return;const r=sqPendingRec();if(!r){clearSqPending();return}
+  if(b.dataset.sq==='ok')sqResolve(r,true,'');
+  else if(b.dataset.sq==='ng'){sqResolve(r,false);toast('Square決済を取りやめ、カートに戻しました',false)}
+  else if(b.dataset.sq==='retry'){clearSqPending();sales=sales.filter(s=>s.id!==r.id);saveSales();restoreToCart(r);renderReg();$('#pay').onclick()}
+});
+// Squareアプリから戻ってきたとき（?data=... 付きで開かれる）
+function handleSquareCallback(){
+  const p=new URLSearchParams(location.search),raw=p.get('data');
+  if(!raw)return;
+  history.replaceState(null,'',location.pathname);
+  let d;try{d=JSON.parse(raw)}catch(e){return}
+  const r=sales.find(s=>s.id===d.state&&s.sq);
+  if(!r){ // ホーム画面アプリとSafariで保存場所が別の場合など
+    alert(d.status==='ok'?'Squareの決済は完了しました。\n会計を始めたアプリ（ホーム画面のアイコン）に戻り、「決済できた」を押してください。':'Squareの決済は完了していません：'+(SQ_ERR[d.error_code]||d.error_code||'不明なエラー'));return}
+  if(d.status==='ok')sqResolve(r,true,d.transaction_id||d.client_transaction_id||'ok');
+  else{sqResolve(r,false);alert('Squareの決済は完了していません：'+(SQ_ERR[d.error_code]||d.error_code||'不明なエラー')+'\n会計内容はカートに戻しました。')}
+}
 
 /* ---------- sales ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -393,7 +463,7 @@ function renderSales(){
   cfg.attrs.forEach(a=>{if(byAttr[a.key]&&!(Object.keys(byAttr[a.key]).length===1&&byAttr[a.key]['未入力']))html+=bars(a.label+'別',byAttr[a.key],'件')});
   $('#breaks').innerHTML=html||'<div class="card empty">この期間の売上はまだありません</div>';
   const showDate=$('#dRange').value!=='day';
-  $('#txs').innerHTML=list.length?list.map(s=>{const d=new Date(s.ts);return `<div class="tx"><span class="t">${showDate?(d.getMonth()+1)+'/'+d.getDate()+'<br>':''}${pad(d.getHours())}:${pad(d.getMinutes())}</span><div class="d"><div class="its">${s.items.map(i=>esc(i.name)+(i.qty>1?'×'+i.qty:'')).join('、')}</div><div class="at">${Object.values(s.attrs).map(esc).join(' · ')||'属性なし'}</div></div><span class="a">${yen(s.total)}</span><span class="ed">編集 ›</span></div>`.replace('<div class="tx">',`<div class="tx" data-edit="${s.id}">`)}).join(''):'<div class="empty">取引はありません</div>';
+  $('#txs').innerHTML=list.length?list.map(s=>{const d=new Date(s.ts);return `<div class="tx"><span class="t">${showDate?(d.getMonth()+1)+'/'+d.getDate()+'<br>':''}${pad(d.getHours())}:${pad(d.getMinutes())}</span><div class="d"><div class="its">${s.items.map(i=>esc(i.name)+(i.qty>1?'×'+i.qty:'')).join('、')}</div><div class="at">${s.sq?(s.sq.st==='pending'?'<b style="color:var(--danger)">Square確認待ち</b> · ':'<b style="color:var(--ok)">Square✓</b> · '):''}${Object.values(s.attrs).map(esc).join(' · ')||'属性なし'}</div></div><span class="a">${yen(s.total)}</span><span class="ed">編集 ›</span></div>`.replace('<div class="tx">',`<div class="tx" data-edit="${s.id}">`)}).join(''):'<div class="empty">取引はありません</div>';
 }
 $('#txs').addEventListener('click',e=>{const r=e.target.closest('[data-edit]');if(r)openEdit(r.dataset.edit)});
 $('#addTx').onclick=()=>openEdit(null);
@@ -460,7 +530,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ed)closeEdit()});
 function renderSettings(){
   $('#menuEdit').innerHTML=cfg.menu.map((m,i)=>`<div class="mrow" data-i="${i}"><input type="text" value="${esc(m.name)}" data-f="name" placeholder="品名"><input type="number" inputmode="numeric" value="${m.price}" data-f="price" placeholder="価格"><button class="ic" data-mv="-1">↑</button><button class="ic" data-mv="1">↓</button><button class="ic" data-rm style="color:var(--danger)">✕</button></div>`).join('');
   renderAttrEdit();
+  renderSqSet();
 }
+function renderSqSet(){
+  const pa=cfg.attrs.find(a=>a.key==='pay'),s=cfg.square;
+  $('#sqAppId').value=s.appId;
+  $('#sqCb').value=sqCallbackUrl();
+  $('#sqPays').innerHTML=pa?pa.options.map(o=>`<button class="chip${s.payOpts.includes(o)?' on':''}" data-sqp="${esc(o)}">${esc(o)}</button>`).join(''):'<span class="note">「支払」項目がありません</span>';
+}
+$('#sqAppId').addEventListener('change',e=>{cfg.square.appId=e.target.value.trim();saveCfg();renderBar()});
+$('#sqPays').addEventListener('click',e=>{const b=e.target.closest('[data-sqp]');if(!b)return;const o=b.dataset.sqp,l=cfg.square.payOpts,i=l.indexOf(o);if(i>=0)l.splice(i,1);else l.push(o);saveCfg();renderSqSet()});
+$('#sqCopy').onclick=async()=>{try{await navigator.clipboard.writeText(sqCallbackUrl());toast('コピーしました',false)}catch(e){$('#sqCb').select();toast('URLを選択しました。長押しでコピーしてください',false)}};
 let addingIdx=null; // 選択肢を入力中の項目
 function renderAttrEdit(){
   $('#attrEdit').innerHTML=cfg.attrs.map((a,i)=>`<div class="arow${a.on?'':' off'}" data-i="${i}">
@@ -517,9 +597,9 @@ const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/
 $('#csv').onclick=()=>{
   const keys=[...new Set([...cfg.attrs.map(a=>a.key),...sales.flatMap(s=>Object.keys(s.attrs))])];
   const label=k=>(cfg.attrs.find(a=>a.key===k)||{label:k}).label;
-  const head=['取引ID','日付','時刻','曜日','品名','単価','数量','小計','会計合計',...keys.map(label)];
+  const head=['取引ID','日付','時刻','曜日','品名','単価','数量','小計','会計合計',...keys.map(label),'Square取引ID'];
   const W='日月火水木金土';
-  const rows=sales.slice().sort((a,b)=>a.ts-b.ts).flatMap(s=>{const d=new Date(s.ts);return s.items.map(i=>[s.id,dayKey(d),`${pad(d.getHours())}:${pad(d.getMinutes())}`,W[d.getDay()],i.name,i.price,i.qty,i.price*i.qty,s.total,...keys.map(k=>s.attrs[k]||'')])});
+  const rows=sales.slice().sort((a,b)=>a.ts-b.ts).flatMap(s=>{const d=new Date(s.ts);return s.items.map(i=>[s.id,dayKey(d),`${pad(d.getHours())}:${pad(d.getMinutes())}`,W[d.getDay()],i.name,i.price,i.qty,i.price*i.qty,s.total,...keys.map(k=>s.attrs[k]||''),s.sq?(s.sq.tx&&s.sq.tx!=='ok'?s.sq.tx:(s.sq.st==='pending'?'確認待ち':'手動確認')):''])});
   download(`coffee-sales-${dayKey(new Date())}.csv`,'﻿'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv');
 };
 $('#bk').onclick=()=>download(`coffee-pos-backup-${dayKey(new Date())}.json`,JSON.stringify({v:1,cfg,sales},null,1),'application/json');
@@ -527,6 +607,8 @@ $('#rs').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileRea
 $('#wipe').onclick=()=>{if(!sales.length)return;if(!confirm(`売上記録${sales.length}件をすべて削除します。元に戻せません。よろしいですか？`))return;sales=[];saveSales();renderBar();alert('削除しました')};
 
 renderReg();
+handleSquareCallback();
+{const r=sqPendingRec();if(r)showSqConfirm(r)}
 </script>
 </body>
 </html>
