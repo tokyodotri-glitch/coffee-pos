@@ -30,7 +30,7 @@ header{position:sticky;top:0;z-index:5;background:var(--head);color:var(--head-i
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .top h1{font-size:18px;margin:0}
 .brand{display:flex;align-items:center;gap:10px}
-.brand img{display:block;height:40px;width:auto}
+.brand img{display:block;height:40px;width:40px;border-radius:50%;background:#fff}
 .today{font-size:13px;color:var(--sub);text-align:right}
 .today b{font-size:18px;color:var(--ink)}
 nav{display:flex;gap:4px;margin-top:6px}
@@ -160,7 +160,7 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 <body>
 <header>
   <div class="top">
-    <h1 class="brand"><picture><source srcset="img/logo-cream.png" media="(prefers-color-scheme: dark)"><img src="img/logo-dark.png" alt="SHOSHICHI COFFEE" width="29" height="40"></picture>珈琲レジ</h1>
+    <h1 class="brand"><img src="img/logo.png" alt="SHOSHICHI COFFEE" width="40" height="40">珈琲レジ</h1>
     <div class="today">本日 <b id="hdrTotal">¥0</b><br><span id="hdrCount">0件</span></div>
   </div>
   <nav>
