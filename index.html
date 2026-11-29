@@ -48,11 +48,11 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .daystrip.unset{border-style:dashed;border-color:var(--accent);color:var(--accent)}
 .menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media (min-width:560px){.menu{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
-.item{position:relative;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:8px 4px;min-height:64px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;transition:transform .06s}
+.item{position:relative;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:10px 4px;min-height:80px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;transition:transform .06s}
 .item:active{transform:scale(.96);background:var(--accent-soft)}
 .item.in{border-color:var(--accent);background:var(--accent-soft)}
-.item .n{font-weight:700;font-size:15px;line-height:1.2;word-break:break-all}
-.item .p{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.item .n{font-weight:700;font-size:16px;line-height:1.25;word-break:break-all}
+.item .p{font-size:15px;color:var(--sub);font-variant-numeric:tabular-nums}
 .item .q{position:absolute;top:-7px;right:-7px;background:var(--accent);color:var(--on-accent);border-radius:999px;min-width:26px;height:26px;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;border:2px solid var(--card)}
 .cart-line{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .cart-line:last-child{border:0}
@@ -81,17 +81,29 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .cl span{padding:0 8px 0 10px}
 .cl b{margin-left:3px;font-variant-numeric:tabular-nums}
 .cl button{width:38px;min-height:36px;font-size:20px;font-weight:700;border-left:1px solid var(--accent);color:var(--accent)}
-.payrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
-.cashrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px}
-.pm{min-height:46px;border-radius:10px;border:2px solid var(--chip-line);background:var(--chip);font-size:15px;font-weight:700;padding:0 4px;white-space:nowrap}
-.pm.on{background:var(--chip-on);border-color:var(--chip-on);color:var(--chip-on-ink)}
-.cashrow .pm{font-size:14px;min-height:42px;font-weight:600}
-.payrow.need .pm{border-color:var(--danger)}
 .actrow{display:flex;align-items:center;gap:8px}
 .actrow .tot{flex:1;min-width:0;line-height:1.1}
 .actrow .tot small{color:var(--sub);font-size:13px;display:block;white-space:nowrap}
 .actrow .tot b{font-size:28px;font-variant-numeric:tabular-nums}
-.chg{color:var(--ok);font-weight:800;font-size:15px}
+/* 支払画面（2画面目） */
+.payview{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;flex-direction:column}
+.payview.on{display:flex}
+.pv-top{display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;background:var(--head);border-bottom:1px solid var(--line)}
+.pv-back{min-height:44px;padding:0 10px;font-weight:700;color:var(--accent);font-size:16px;white-space:nowrap}
+.pv-top b{flex:1;text-align:center;font-size:17px;margin-right:70px}
+.pv-sum{padding:16px 16px 6px;text-align:center}
+.pv-sum .amt{font-size:48px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.pv-sum .its{color:var(--sub);font-size:14px;margin-top:6px;line-height:1.5}
+.pv-body{flex:1;overflow:auto;padding:6px 16px calc(16px + var(--safe-b));-webkit-overflow-scrolling:touch}
+.pv-lb{font-size:14px;font-weight:700;color:var(--sub);margin:10px 0 8px}
+.pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px;margin:0 auto}
+.pv-btn{min-height:78px;border-radius:14px;border:2px solid var(--chip-line);background:var(--card);font-size:21px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px;font-variant-numeric:tabular-nums}
+.pv-btn small{font-size:12px;font-weight:600;color:var(--sub)}
+.pv-btn:active{background:var(--accent-soft);border-color:var(--accent)}
+.pv-btn.sq{border-color:var(--accent)}
+.pv-btn.sq small{color:var(--accent)}
+.pv-btn.cash small{color:var(--ok);font-size:13px;font-weight:700}
+.pv-btn.wide{grid-column:1/-1}
 .btn{min-height:52px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--chip);border:2px solid var(--chip-line)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);padding:0 32px;font-size:19px;min-height:56px}
 .btn.pri:disabled{opacity:.3}
@@ -235,7 +247,7 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       <p class="note" style="margin:0 0 8px">オフにすると、会計後は「記録しました」の表示だけになります（お客さま情報は売上タブの編集から入力できます）。</p>
       <div id="attrEdit"></div>
       <button class="btn sm" id="addAttr">＋ 項目を追加</button>
-      <p class="note">選択肢の名前をタップすると名前を変更、×で削除。<br>・「支払」は画面下の会計パネルに表示されます。<br>・「固定」にした項目（天気・出店場所など）は、レジ上部の「本日の設定」で1日1回選びます。<br>・固定でない項目（年代・性別など）は、会計が終わったあとの画面で聞きます。</p>
+      <p class="note">選択肢の名前をタップすると名前を変更、×で削除。<br>・「支払」は「会計へ」を押したあとの支払画面にボタンとして並びます。<br>・「固定」にした項目（天気・出店場所など）は、レジ上部の「本日の設定」で1日1回選びます。<br>・固定でない項目（年代・性別など）は、会計が終わったあとの画面で聞きます。</p>
     </div>
     <h2>Square連携</h2>
     <div class="card" id="sqSet">
@@ -245,7 +257,7 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       <div class="chips" id="sqPays"></div>
       <div style="font-weight:700;font-size:14px;margin:14px 0 6px">コールバックURL（Square側に登録）</div>
       <div class="row"><input type="text" id="sqCb" readonly style="flex:1;min-width:0;width:auto;font-size:14px"><button class="btn sm" id="sqCopy">コピー</button></div>
-      <p class="note">アプリケーションIDとコールバックURLは登録済みです（変更不要）。このiPhoneにSquare POSアプリを入れてログインしておいてください。<br>支払方法で上の項目を選んで会計すると、金額入りでSquareアプリが開きます。</p>
+      <p class="note">アプリケーションIDとコールバックURLは登録済みです（変更不要）。このiPhoneにSquare POSアプリを入れてログインしておいてください。<br>支払画面で上の項目を押すと、金額入りでSquareアプリが開きます。</p>
     </div>
     <h2>データ</h2>
     <div class="card">
@@ -263,14 +275,17 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 <div class="panel" id="panel">
   <div class="in">
     <div class="cartrow" id="cartRow"></div>
-    <div class="payrow" id="payRow"></div>
-    <div class="cashrow" id="cashRow"></div>
     <div class="actrow">
       <div class="tot"><small id="barCnt">0点</small><b id="barTot">¥0</b></div>
       <button class="btn" id="clr">クリア</button>
-      <button class="btn pri" id="pay" disabled>会計</button>
+      <button class="btn pri" id="pay" disabled>会計へ ›</button>
     </div>
   </div>
+</div>
+<div class="payview" id="payView" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
+  <div class="pv-top"><button class="pv-back" id="pvBack">‹ メニュー</button><b id="pvTitle">お支払い</b></div>
+  <div class="pv-sum"><div class="amt" id="pvTotal">¥0</div><div class="its" id="pvItems"></div></div>
+  <div class="pv-body" id="pvBody"></div>
 </div>
 <div class="sheet" id="after">
   <div class="pn" role="dialog" aria-modal="true" aria-labelledby="afTitle">
@@ -358,7 +373,6 @@ if(!cfg.square.v2){const pa=cfg.attrs.find(a=>a.key==='pay');if(pa&&!pa.options.
 let sales=load(SALES_KEY,[]);
 let cart={};            // menuId -> qty
 let sel={};             // attrKey -> value
-let tendered=null;      // 預かり金
 const stickySaved=load('cpos:sticky:v1',{});
 cfg.attrs.forEach(a=>{if(a.sticky&&stickySaved[a.key])sel[a.key]=stickySaved[a.key]});
 
@@ -402,53 +416,63 @@ function renderReg(){
 function renderBar(){
   const lines=cfg.menu.filter(m=>cart[m.id]>0), t=cartTotal(), n=lines.reduce((s,m)=>s+cart[m.id],0);
   $('#cartRow').innerHTML=lines.length?lines.map(m=>`<span class="cl"><span>${esc(m.name)}<b>×${cart[m.id]}</b></span><button data-dec="${m.id}" aria-label="${esc(m.name)}を1つ減らす">−</button></span>`).join(''):'<span class="hint">メニューをタップして追加</span>';
-  const pa=payAttr();
-  $('#payRow').style.display=pa?'':'none';
-  $('#payRow').innerHTML=pa?pa.options.map(o=>`<button class="pm${sel.pay===o?' on':''}" data-pay="${esc(o)}">${esc(o)}</button>`).join(''):'';
-  const needPay=!!(pa&&!sel.pay);
-  $('#payRow').classList.toggle('need',needPay&&n>0);
-  const isCash=!!(pa&&sel.pay==='現金'&&t>0);
-  if(!isCash)tendered=null;
-  $('#cashRow').style.display=isCash?'':'none';
-  if(isCash){
-    const opts=[...new Set([t,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000,5000,10000].filter(v=>v>=t))].slice(0,5);
-    $('#cashRow').innerHTML=opts.map(v=>`<button class="pm${tendered===v?' on':''}" data-tend="${v}">${v===t?'ちょうど':yen(v)}</button>`).join('');
-  }
-  $('#barCnt').innerHTML=n+'点'+(isCash?(tendered!=null?` · <span class="chg">おつり ${yen(tendered-t)}</span>`:' · お預かりを選択'):'');
+  $('#barCnt').textContent=n+'点';
   $('#barTot').textContent=yen(t);
-  $('#pay').disabled=n===0||needPay;
-  $('#pay').textContent=n&&needPay?'支払を選択':squareApplies(t)?'Squareで会計':'会計';
+  $('#pay').disabled=n===0;
   const today=dayKey(new Date()), ts=sales.filter(s=>dayKey(new Date(s.ts))===today);
   $('#hdrTotal').textContent=yen(ts.reduce((s,x)=>s+x.total,0));
   $('#hdrCount').textContent=ts.length+'件';
   if(typeof syncPanelH==='function')syncPanelH();
 }
 $('#v-reg').addEventListener('click',e=>{
-  const it=e.target.closest('.item'); if(it){const id=it.dataset.id;cart[id]=(cart[id]||0)+1;tendered=null;if(navigator.vibrate)navigator.vibrate(8);renderReg();return}
+  const it=e.target.closest('.item'); if(it){const id=it.dataset.id;cart[id]=(cart[id]||0)+1;if(navigator.vibrate)navigator.vibrate(8);renderReg();return}
   if(e.target.closest('#dayBtn'))openDay();
 });
 $('#panel').addEventListener('click',e=>{
-  const dec=e.target.closest('[data-dec]'); if(dec){const id=dec.dataset.dec;cart[id]--;if(cart[id]<=0)delete cart[id];tendered=null;renderReg();return}
-  const pm=e.target.closest('[data-pay]'); if(pm){if(sel.pay!==pm.dataset.pay){sel.pay=pm.dataset.pay;tendered=null;saveSticky()}renderBar();return}
-  const td=e.target.closest('[data-tend]'); if(td){const v=+td.dataset.tend;tendered=tendered===v?null:v;renderBar();return}
+  const dec=e.target.closest('[data-dec]'); if(dec){const id=dec.dataset.dec;cart[id]--;if(cart[id]<=0)delete cart[id];renderReg();return}
 });
-$('#clr').onclick=()=>{cart={};tendered=null;renderReg()};
-function resetAfterCheckout(){cart={};tendered=null;const pa=cfg.attrs.find(a=>a.key==='pay');if(pa&&!pa.sticky)delete sel.pay;renderReg()}
+$('#clr').onclick=()=>{cart={};renderReg()};
 let lastId=null,toastT=null;
-$('#pay').onclick=()=>{
-  const items=cartLines(); if(!items.length)return;
-  const pa=payAttr(); if(pa&&!sel.pay)return;
-  const attrs={}; if(pa)attrs.pay=sel.pay; dayAttrs().forEach(a=>{if(sel[a.key])attrs[a.key]=sel[a.key]});
+$('#pay').onclick=()=>openPay();
+
+/* ---------- 支払画面（2画面目）：支払方法を押すと会計完了 ---------- */
+let payStep='method'; // 'method' | 'cash'
+function openPay(){if(!cartLines().length)return;payStep='method';renderPay();$('#payView').classList.add('on');document.body.style.overflow='hidden';$('#pvBody').scrollTop=0}
+function closePay(){$('#payView').classList.remove('on');document.body.style.overflow=''}
+function cashOptions(t){return [...new Set([t,Math.ceil(t/500)*500,Math.ceil(t/1000)*1000,Math.ceil(t/5000)*5000,10000].filter(v=>v>=t))].slice(0,6)}
+function renderPay(){
+  const t=cartTotal(),lines=cartLines(),n=lines.reduce((s,l)=>s+l.qty,0);
+  $('#pvTotal').textContent=yen(t);
+  $('#pvItems').textContent=n+'点：'+lines.map(l=>l.name+(l.qty>1?'×'+l.qty:'')).join('、');
+  $('#pvBack').textContent=payStep==='cash'?'‹ 支払方法':'‹ メニュー';
+  $('#pvTitle').textContent=payStep==='cash'?'現金でお支払い':'お支払い';
+  if(payStep==='cash'){
+    const opts=cashOptions(t);
+    $('#pvBody').innerHTML=`<div class="pv-lb">お預かり金額（押すと会計完了）</div><div class="pv-grid">${opts.map((v,i)=>`<button class="pv-btn cash${opts.length%2&&i===opts.length-1?' wide':''}" data-t="${v}">${v===t?'ちょうど':yen(v)}<small>${v===t?yen(v):'おつり '+yen(v-t)}</small></button>`).join('')}</div>`;
+    return;
+  }
+  const pa=payAttr(),opts=pa?pa.options:[];
+  if(!opts.length){$('#pvBody').innerHTML=`<div class="pv-grid"><button class="pv-btn wide" data-m="">会計を記録</button></div>`;return}
+  $('#pvBody').innerHTML=`<div class="pv-lb">お支払い方法（押すと会計）</div><div class="pv-grid">${opts.map((o,i)=>{const sq=isSquarePay(o)&&t>0;return `<button class="pv-btn${sq?' sq':''}${opts.length%2&&i===opts.length-1?' wide':''}" data-m="${esc(o)}">${esc(o)}<small>${sq?'Squareで決済':o==='現金'&&t>0?'お預かりを選ぶ':'このまま記録'}</small></button>`}).join('')}</div>`;
+}
+$('#pvBack').onclick=()=>{if(payStep==='cash'){payStep='method';renderPay()}else closePay()};
+$('#pvBody').addEventListener('click',e=>{
+  const m=e.target.closest('[data-m]');
+  if(m){const o=m.dataset.m;if(o==='現金'&&cartTotal()>0){payStep='cash';renderPay();$('#pvBody').scrollTop=0}else checkout(o||null,null);return}
+  const tb=e.target.closest('[data-t]');if(tb)checkout('現金',+tb.dataset.t);
+});
+function checkout(pay,tend){
+  const items=cartLines();if(!items.length)return;
+  const attrs={};if(pay)attrs.pay=pay;dayAttrs().forEach(a=>{if(sel[a.key])attrs[a.key]=sel[a.key]});
   const rec={id:uid(),ts:Date.now(),items,total:cartTotal(),attrs};
-  if(tendered!=null)rec.tendered=tendered;
-  if(squareApplies(rec.total)){startSquare(rec);return}
-  if(cfg.square.payOpts.includes(sel.pay)&&rec.total>0&&!cfg.square.appId){alert('SquareのアプリケーションIDが未設定のため、Squareを開けません。\n設定タブの「Square連携」を確認してください。');return}
-  sales.push(rec); saveSales();
-  resetAfterCheckout();
+  if(tend!=null)rec.tendered=tend;
+  if(pay&&isSquarePay(pay)&&rec.total>0){closePay();startSquare(rec);return}
+  sales.push(rec);saveSales();
+  cart={};closePay();renderReg();
   afterSale(rec);
-};
+}
 function toast(msg,undo=true){$('#undo').style.display=undo?'':'none';$('#toastMsg').textContent=msg;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
-function restoreToCart(r){cart={};r.items.forEach(l=>{const m=cfg.menu.find(m=>m.name===l.name);if(m)cart[m.id]=l.qty});if(r.attrs.pay)sel.pay=r.attrs.pay;tendered=r.tendered!=null?r.tendered:null}
+function restoreToCart(r){cart={};r.items.forEach(l=>{const m=cfg.menu.find(m=>m.name===l.name);if(m)cart[m.id]=l.qty})}
 $('#undo').onclick=()=>{if(!lastId)return;const r=sales.find(s=>s.id===lastId);sales=sales.filter(s=>s.id!==lastId);saveSales();lastId=null;
   if(r)restoreToCart(r);
   $('#toast').classList.remove('on');renderReg()};
@@ -511,15 +535,15 @@ function sqTenders(p){
   if(p==='Square')return cfg.square.noPaypay?['CREDIT_CARD']:['CREDIT_CARD','PAYPAY'];
   return['CREDIT_CARD'];
 }
-function squareApplies(total){const s=cfg.square;return !!(s&&s.appId&&total>0&&sel.pay&&s.payOpts.includes(sel.pay))}
+function isSquarePay(p){const s=cfg.square;return !!(s&&s.appId&&p&&s.payOpts.includes(p))}
 function startSquare(rec){
   rec.sq={st:'pending'};
   sales.push(rec);saveSales();
   try{localStorage.setItem(SQ_PENDING_KEY,rec.id)}catch(e){}
   const data={amount_money:{amount:String(rec.total),currency_code:'JPY'},callback_url:sqCallbackUrl(),client_id:cfg.square.appId,version:'1.3',
     notes:rec.items.map(i=>i.name+(i.qty>1?'×'+i.qty:'')).join('、').slice(0,200),state:rec.id,
-    options:{supported_tender_types:sqTenders(sel.pay),auto_return:true,skip_receipt:false}};
-  resetAfterCheckout();
+    options:{supported_tender_types:sqTenders(rec.attrs.pay),auto_return:true,skip_receipt:false}};
+  cart={};renderReg();
   showSqConfirm(rec);
   location.href='square-commerce-v1://payment/create?data='+encodeURIComponent(JSON.stringify(data));
 }
@@ -533,7 +557,7 @@ function showSqConfirm(r){$('#sqAmt').textContent=yen(r.total);$('#sqBox').class
 $('#sqBox').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(!b)return;const r=sqPendingRec();if(!r){clearSqPending();return}
   if(b.dataset.sq==='ok')sqResolve(r,true,'');
   else if(b.dataset.sq==='ng'){sqResolve(r,false);toast('Square決済を取りやめ、カートに戻しました',false)}
-  else if(b.dataset.sq==='retry'){clearSqPending();sales=sales.filter(s=>s.id!==r.id);saveSales();restoreToCart(r);renderReg();$('#pay').onclick()}
+  else if(b.dataset.sq==='retry'){clearSqPending();sales=sales.filter(s=>s.id!==r.id);saveSales();restoreToCart(r);renderReg();checkout(r.attrs.pay,null)}
 });
 // Squareアプリから戻ってきたとき（?data=... 付きで開かれる）
 function handleSquareCallback(){
@@ -673,7 +697,7 @@ let addingIdx=null; // 選択肢を入力中の項目
 function renderAttrEdit(){
   $('#attrEdit').innerHTML=cfg.attrs.map((a,i)=>`<div class="arow${a.on?'':' off'}" data-i="${i}">
     <div class="h"><input type="text" value="${esc(a.label)}" data-f="label" aria-label="項目名"><button class="ic" data-mv="-1" aria-label="上へ">↑</button><button class="ic" data-mv="1" aria-label="下へ">↓</button><button class="ic" data-rm style="color:var(--danger)" aria-label="項目を削除">✕</button></div>
-    <div class="sws"><button class="sw${a.on?' on':''}" data-tg="on">使う</button><button class="sw${a.sticky?' on':''}" data-tg="sticky">${a.key==='pay'?'前回の支払を残す':'固定（本日の設定）'}</button></div>
+    <div class="sws"><button class="sw${a.on?' on':''}" data-tg="on">使う</button>${a.key==='pay'?'':`<button class="sw${a.sticky?' on':''}" data-tg="sticky">固定（本日の設定）</button>`}</div>
     <div class="chips">${a.options.map((o,j)=>`<span class="opt"><button class="opt-n" data-ren="${j}" title="タップで名前を変更">${esc(o)}</button><button class="opt-x" data-orm="${j}" aria-label="${esc(o)}を削除">×</button></span>`).join('')}${addingIdx===i
       ?`<span class="opt-add"><input type="text" id="optIn" placeholder="新しい選択肢" enterkeyhint="done" autocomplete="off"><button class="btn sm pri" data-oadd>追加</button><button class="btn sm" data-oclose>完了</button></span>`
       :`<button class="chip add" data-oopen>＋ 追加</button>`}</div>
