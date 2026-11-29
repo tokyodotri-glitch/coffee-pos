@@ -76,19 +76,23 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 /* 会計パネル（画面下に固定：カート・支払・お預かり・会計） */
 .panel{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.10);padding:8px 12px calc(12px + var(--safe-b));display:flex;height:calc(33vh + var(--safe-b));height:calc(33dvh + var(--safe-b));min-height:190px}
 .panel .in{flex:1;width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
-.cartwrap{display:flex;gap:8px;align-items:center;min-height:40px}
-.cartwrap .cartrow{flex:1;min-width:0}
-.clr{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--chip-line);font-size:14px;font-weight:700;color:var(--sub)}
-/* 会計ボタン：パネルの残りを全部使う（押し間違い防止のため大きく） */
-.paybig{flex:1;width:100%;min-height:110px;border-radius:18px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 22px;box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .05s}
+.cartrow{min-height:40px;align-items:center}
+/* 下部の大ボタン：左「クリア」右「会計へ」を半々で、パネルの残りを全部使う */
+.btns{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:120px}
+.clrbig,.paybig{border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px;text-align:center;transition:transform .05s}
+.clrbig{background:var(--card);border:3px solid var(--chip-line);color:var(--danger);font-size:28px;font-weight:800}
+.clrbig small{font-size:13px;font-weight:600;color:var(--sub)}
+.clrbig:active{transform:translateY(3px);background:var(--chip)}
+.clrbig:disabled{opacity:.35;color:var(--sub)}
+.paybig{background:var(--accent);color:var(--on-accent);box-shadow:0 5px 0 rgba(0,0,0,.22)}
 .paybig:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
-.paybig .l{font-size:30px;font-weight:800;white-space:nowrap}
-.paybig .r{text-align:right;line-height:1.05;min-width:0}
-.paybig .r small{display:block;font-size:16px;font-weight:700;opacity:.9}
-.paybig .r b{font-size:42px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.paybig:disabled{background:var(--bg);color:var(--sub);border:2px dashed var(--chip-line);box-shadow:none;justify-content:center}
-.paybig:disabled .l{font-size:18px;font-weight:700}
-@media (max-width:400px){.paybig{padding:0 16px}.paybig .l{font-size:26px}.paybig .r b{font-size:34px}}
+.paybig .r{line-height:1.05}
+.paybig .r small{display:block;font-size:15px;font-weight:700;opacity:.9}
+.paybig .r b{font-size:36px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.paybig .l{font-size:26px;font-weight:800;white-space:nowrap}
+.paybig:disabled{background:var(--bg);color:var(--sub);border:2px dashed var(--chip-line);box-shadow:none}
+.paybig:disabled .l{font-size:17px;font-weight:700;white-space:normal}
+@media (max-width:400px){.paybig .r b{font-size:30px}.paybig .l{font-size:23px}.clrbig{font-size:25px}}
 .cartrow{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:1px}
 .cartrow::-webkit-scrollbar{display:none}
 .cl{flex:none;white-space:nowrap}
@@ -278,13 +282,17 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       </div>
       <p class="note">データはこの端末のブラウザ内にだけ保存されます。定期的にバックアップしてください。CSVは1品目1行で、Excel・スプレッドシートのピボット集計にそのまま使えます。</p>
     </div>
+    <p class="note" style="text-align:center;margin:18px 0 0">珈琲レジ <b id="appVer">v2.3</b>（2026-11-29）</p>
   </section>
 </main>
 
 <div class="panel" id="panel">
   <div class="in">
-    <div class="cartwrap"><div class="cartrow" id="cartRow"></div><button class="clr" id="clr">クリア</button></div>
-    <button class="paybig" id="pay" disabled><span class="l" id="payL">会計へ ›</span><span class="r" id="payR"><small id="barCnt">0点</small><b id="barTot">¥0</b></span></button>
+    <div class="cartrow" id="cartRow"></div>
+    <div class="btns">
+      <button class="clrbig" id="clr" disabled>クリア<small>カートを空にする</small></button>
+      <button class="paybig" id="pay" disabled><span class="r" id="payR"><small id="barCnt">0点</small><b id="barTot">¥0</b></span><span class="l" id="payL">会計へ ›</span></button>
+    </div>
   </div>
 </div>
 <div class="payview" id="payView" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
@@ -426,7 +434,7 @@ function renderBar(){
   $('#pay').disabled=n===0;
   $('#payL').textContent=n?'会計へ ›':'商品を選んでください';
   $('#payR').style.display=n?'':'none';
-  $('#clr').style.display=n?'':'none';
+  $('#clr').disabled=n===0;
   const today=dayKey(new Date()), ts=sales.filter(s=>dayKey(new Date(s.ts))===today);
   $('#hdrTotal').textContent=yen(ts.reduce((s,x)=>s+x.total,0));
   $('#hdrCount').textContent=ts.length+'件';
