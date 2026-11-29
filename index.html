@@ -46,14 +46,17 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .daystrip .v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .daystrip .go{color:var(--accent);font-weight:700;white-space:nowrap}
 .daystrip.unset{border-style:dashed;border-color:var(--accent);color:var(--accent)}
-.menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-@media (min-width:560px){.menu{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
-.item{position:relative;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:10px 4px;min-height:80px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;transition:transform .06s}
+/* 商品ボタン：会計ボタンより上の空きに合わせて高さを自動調整（--tile-h は layoutMenu で設定） */
+.menu{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:10px}
+.item{position:relative;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 6px;min-height:var(--tile-h,92px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:4px;transition:transform .06s}
 .item:active{transform:scale(.96);background:var(--accent-soft)}
-.item.in{border-color:var(--accent);background:var(--accent-soft)}
-.item .n{font-weight:700;font-size:16px;line-height:1.25;word-break:break-all}
-.item .p{font-size:15px;color:var(--sub);font-variant-numeric:tabular-nums}
-.item .q{position:absolute;top:-7px;right:-7px;background:var(--accent);color:var(--on-accent);border-radius:999px;min-width:26px;height:26px;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px;border:2px solid var(--card)}
+.item.in{border-color:var(--accent);border-width:3px;background:var(--accent-soft)}
+.item .n{font-weight:800;font-size:18px;line-height:1.25;word-break:break-all}
+.item .p{font-size:16px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+.menu.compact .item{padding:4px 4px;gap:1px}
+.menu.compact .item .n{font-size:15px;line-height:1.2}
+.menu.compact .item .p{font-size:14px}
+.item .q{position:absolute;top:-8px;right:-8px;background:var(--accent);color:var(--on-accent);border-radius:999px;min-width:32px;height:32px;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 8px;border:2px solid var(--card)}
 .cart-line{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .cart-line:last-child{border:0}
 .cart-line .nm{flex:1;font-weight:600}
@@ -71,8 +74,21 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .chip.on{background:var(--chip-on);border-color:var(--chip-on);color:var(--chip-on-ink)}
 .chip.on::before{content:"✓ "}
 /* 会計パネル（画面下に固定：カート・支払・お預かり・会計） */
-.panel{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.10);padding:8px 12px calc(10px + var(--safe-b))}
-.panel .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.panel{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(0,0,0,.10);padding:8px 12px calc(12px + var(--safe-b));display:flex;height:calc(33vh + var(--safe-b));height:calc(33dvh + var(--safe-b));min-height:190px}
+.panel .in{flex:1;width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.cartwrap{display:flex;gap:8px;align-items:center;min-height:40px}
+.cartwrap .cartrow{flex:1;min-width:0}
+.clr{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--chip-line);font-size:14px;font-weight:700;color:var(--sub)}
+/* 会計ボタン：パネルの残りを全部使う（押し間違い防止のため大きく） */
+.paybig{flex:1;width:100%;min-height:110px;border-radius:18px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 22px;box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .05s}
+.paybig:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.paybig .l{font-size:30px;font-weight:800;white-space:nowrap}
+.paybig .r{text-align:right;line-height:1.05;min-width:0}
+.paybig .r small{display:block;font-size:16px;font-weight:700;opacity:.9}
+.paybig .r b{font-size:42px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.paybig:disabled{background:var(--bg);color:var(--sub);border:2px dashed var(--chip-line);box-shadow:none;justify-content:center}
+.paybig:disabled .l{font-size:18px;font-weight:700}
+@media (max-width:400px){.paybig{padding:0 16px}.paybig .l{font-size:26px}.paybig .r b{font-size:34px}}
 .cartrow{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:1px}
 .cartrow::-webkit-scrollbar{display:none}
 .cl{flex:none;white-space:nowrap}
@@ -81,10 +97,6 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .cl span{padding:0 8px 0 10px}
 .cl b{margin-left:3px;font-variant-numeric:tabular-nums}
 .cl button{width:38px;min-height:36px;font-size:20px;font-weight:700;border-left:1px solid var(--accent);color:var(--accent)}
-.actrow{display:flex;align-items:center;gap:8px}
-.actrow .tot{flex:1;min-width:0;line-height:1.1}
-.actrow .tot small{color:var(--sub);font-size:13px;display:block;white-space:nowrap}
-.actrow .tot b{font-size:28px;font-variant-numeric:tabular-nums}
 /* 支払画面（2画面目） */
 .payview{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;flex-direction:column}
 .payview.on{display:flex}
@@ -107,9 +119,6 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .btn{min-height:52px;padding:0 18px;border-radius:12px;font-weight:700;background:var(--chip);border:2px solid var(--chip-line)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);padding:0 32px;font-size:19px;min-height:56px}
 .btn.pri:disabled{opacity:.3}
-.panel .btn{white-space:nowrap;padding:0 14px}
-.panel .btn.pri{padding:0 22px;min-width:130px}
-@media (max-width:400px){.actrow .tot b{font-size:24px}.panel .btn.pri{font-size:17px;padding:0 14px;min-width:0}}
 /* 会計完了シート */
 .sheet .hd.done{background:var(--ok);color:#fff;border-color:var(--ok)}
 .sheet .hd.done small{display:block;font-size:13px;opacity:.9;font-weight:600}
@@ -274,12 +283,8 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 
 <div class="panel" id="panel">
   <div class="in">
-    <div class="cartrow" id="cartRow"></div>
-    <div class="actrow">
-      <div class="tot"><small id="barCnt">0点</small><b id="barTot">¥0</b></div>
-      <button class="btn" id="clr">クリア</button>
-      <button class="btn pri" id="pay" disabled>会計へ ›</button>
-    </div>
+    <div class="cartwrap"><div class="cartrow" id="cartRow"></div><button class="clr" id="clr">クリア</button></div>
+    <button class="paybig" id="pay" disabled><span class="l" id="payL">会計へ ›</span><span class="r" id="payR"><small id="barCnt">0点</small><b id="barTot">¥0</b></span></button>
   </div>
 </div>
 <div class="payview" id="payView" role="dialog" aria-modal="true" aria-labelledby="pvTitle">
@@ -419,6 +424,9 @@ function renderBar(){
   $('#barCnt').textContent=n+'点';
   $('#barTot').textContent=yen(t);
   $('#pay').disabled=n===0;
+  $('#payL').textContent=n?'会計へ ›':'商品を選んでください';
+  $('#payR').style.display=n?'':'none';
+  $('#clr').style.display=n?'':'none';
   const today=dayKey(new Date()), ts=sales.filter(s=>dayKey(new Date(s.ts))===today);
   $('#hdrTotal').textContent=yen(ts.reduce((s,x)=>s+x.total,0));
   $('#hdrCount').textContent=ts.length+'件';
@@ -521,7 +529,20 @@ $('#daySheet').addEventListener('click',e=>{
 $('#dayDone').onclick=closeDay;
 
 // 会計パネルの高さに合わせて本文の余白を調整
-function syncPanelH(){document.documentElement.style.setProperty('--panel-h',$('#panel').offsetHeight+'px')}
+function syncPanelH(){document.documentElement.style.setProperty('--panel-h',$('#panel').offsetHeight+'px');layoutMenu()}
+// 商品ボタンの列数と高さを、会計ボタンより上の空きスペースに合わせる
+function layoutMenu(){
+  const menu=$('#menu'),n=cfg.menu.length;
+  if(!n||!$('#v-reg').classList.contains('on'))return;
+  const w=menu.clientWidth,gap=10;
+  const cols=w>=560?Math.max(3,Math.floor((w+gap)/170)):(n<=4?2:3);
+  const rows=Math.ceil(n/cols);
+  const top=menu.getBoundingClientRect().top+window.scrollY;
+  const avail=window.innerHeight-top-$('#panel').offsetHeight-14;
+  const h=Math.max(72,Math.min(170,Math.floor((avail-gap*(rows-1))/rows)));
+  menu.style.setProperty('--cols',cols);menu.style.setProperty('--tile-h',h+'px');
+  menu.classList.toggle('compact',h<96); // 画面が低いときは文字を少し小さくして全商品を表示
+}
 if(window.ResizeObserver)new ResizeObserver(syncPanelH).observe($('#panel'));
 window.addEventListener('resize',syncPanelH);
 
