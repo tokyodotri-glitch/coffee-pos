@@ -46,6 +46,16 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .daystrip .v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .daystrip .go{color:var(--accent);font-weight:700;white-space:nowrap}
 .daystrip.unset{border-style:dashed;border-color:var(--accent);color:var(--accent)}
+/* ワンタップ会計：いちばん出る品目を現金1点で即記録 */
+.quick{display:none;align-items:center;gap:10px;width:100%;min-height:72px;margin:0 0 12px;padding:8px 14px;border-radius:14px;background:#6b2a1c;color:#fff;border:2px solid #8f4a39;box-shadow:0 4px 0 rgba(0,0,0,.25);text-align:left;transition:transform .05s}
+.quick.on{display:flex}
+.quick:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.quick .m{flex:1;min-width:0}
+.quick .m b{display:block;font-size:20px;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quick .m small{display:block;font-size:13px;font-weight:600;margin-top:2px}
+.quick .c{flex:none;text-align:center;border-left:1px solid rgba(255,255,255,.45);padding-left:12px;font-size:12px;font-weight:600;line-height:1.2}
+.quick .c b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.quick.hit{background:var(--ok);border-color:var(--ok)}
 /* 商品ボタン：会計ボタンより上の空きに合わせて高さを自動調整（--tile-h は layoutMenu で設定） */
 .menu{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:10px}
 .item{position:relative;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 6px;min-height:var(--tile-h,92px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:4px;transition:transform .06s}
@@ -134,9 +144,9 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
 .btn:disabled{opacity:.4}
 
 /* toast */
-.toast{position:fixed;left:50%;bottom:calc(var(--panel-h,0px) + 16px + var(--safe-b));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--card);border-radius:12px;padding:14px 16px;display:flex;gap:16px;align-items:center;transition:.2s;z-index:9;max-width:calc(100% - 32px);font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(var(--panel-h,0px) + 16px + var(--safe-b));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:var(--card);border-radius:12px;padding:14px 16px;display:flex;gap:16px;align-items:center;transition:.2s;z-index:9;width:max-content;max-width:calc(100% - 32px);font-weight:600}
 .toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.toast button{color:var(--card);font-weight:800;text-decoration:underline;padding:6px 4px}
+.toast button{color:var(--card);font-weight:800;text-decoration:underline;padding:10px 8px;margin:-8px -4px;white-space:nowrap;flex:none}
 
 /* sales */
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -236,6 +246,7 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
   <!-- レジ -->
   <section class="view on" id="v-reg">
     <button class="daystrip" id="dayBtn"></button>
+    <button class="quick" id="quick"></button>
     <div class="menu" id="menu"></div>
   </section>
 
@@ -267,6 +278,11 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       <div id="menuEdit"></div>
       <button class="btn sm" id="addItem">＋ 品目を追加</button>
       <p class="note">割引やサービスはマイナス価格（例: -100）の品目として登録できます。</p>
+    </div>
+    <h2>ワンタップ会計</h2>
+    <div class="card">
+      <select id="quickSel" aria-label="ワンタップ会計の品目"></select>
+      <p class="note">レジ画面のいちばん上に出る茶色のボタンの品目です。1回押すと「現金で1点」の会計をすぐに記録します。</p>
     </div>
     <h2>お客さま情報の項目</h2>
     <div class="card">
@@ -306,7 +322,7 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       </div>
       <p class="note">データはこの端末のブラウザ内にだけ保存されます。定期的にバックアップしてください。CSVは1品目1行で、Excel・スプレッドシートのピボット集計にそのまま使えます。</p>
     </div>
-    <p class="note" style="text-align:center;margin:18px 0 0">珈琲レジ <b id="appVer">v2.4</b>（2026-12-23）</p>
+    <p class="note" style="text-align:center;margin:18px 0 0">珈琲レジ <b id="appVer">v2.5</b>（2026-12-25）</p>
   </section>
 </main>
 
@@ -447,8 +463,31 @@ function renderReg(){
     db.innerHTML=vals.length?`<span class="v">本日：${vals.map(esc).join(' · ')}</span><span class="go">変更 ›</span>`:`<span class="v">本日の${da.map(a=>esc(a.label)).join('・')}を設定</span><span class="go">設定 ›</span>`;
   }
   $('#menu').innerHTML=cfg.menu.map(m=>`<button class="item${cart[m.id]?' in':''}" data-id="${m.id}"><span class="n">${esc(m.name)}</span><span class="p">${yen(m.price)}</span>${cart[m.id]?`<span class="q">${cart[m.id]}</span>`:''}</button>`).join('')||'<div class="empty">設定タブでメニューを登録してください</div>';
+  renderQuick();
   renderBar();
 }
+/* ワンタップ会計：cfg.quick = 品目id（未設定ならドリップコーヒー、'' なら使わない） */
+function quickItem(){
+  if(cfg.quick==='')return null;
+  return cfg.menu.find(m=>m.id===cfg.quick&&m.price>0)||(cfg.quick==null?cfg.menu.find(m=>m.name==='ドリップコーヒー'&&m.price>0):null)||null;
+}
+function todayQty(name){const k=dayKey(new Date());return sales.reduce((n,s)=>dayKey(new Date(s.ts))===k?n+s.items.reduce((a,i)=>a+(i.name===name?i.qty:0),0):n,0)}
+function renderQuick(){
+  const m=quickItem(),b=$('#quick');b.classList.toggle('on',!!m);if(!m)return;
+  b.innerHTML=`<span class="m"><b>${esc(m.name)}</b><small>1杯・現金 ${yen(m.price)}｜押すとすぐ記録</small></span><span class="c">本日<b>${todayQty(m.name)}</b>杯</span>`;
+}
+let quickT=null;
+$('#quick').onclick=()=>{
+  const m=quickItem();if(!m)return;
+  const attrs={pay:'現金'};dayAttrs().forEach(a=>{if(sel[a.key])attrs[a.key]=sel[a.key]});
+  const rec={id:uid(),ts:Date.now(),items:[{name:m.name,price:m.price,qty:1}],total:m.price,attrs};
+  sales.push(rec);saveSales();
+  if(navigator.vibrate)navigator.vibrate(15);
+  renderReg();
+  lastId=rec.id;lastQuick=true;
+  toast(`✓ ${m.name} 1杯 ${yen(m.price)} を記録`);
+  $('#quick').classList.add('hit');clearTimeout(quickT);quickT=setTimeout(()=>$('#quick').classList.remove('hit'),350);
+};
 // 会計パネルとヘッダーの本日合計
 function renderBar(){
   const lines=cfg.menu.filter(m=>cart[m.id]>0), t=cartTotal(), n=lines.reduce((s,m)=>s+cart[m.id],0);
@@ -472,7 +511,7 @@ $('#panel').addEventListener('click',e=>{
   const dec=e.target.closest('[data-dec]'); if(dec){const id=dec.dataset.dec;cart[id]--;if(cart[id]<=0)delete cart[id];renderReg();return}
 });
 $('#clr').onclick=()=>{cart={};renderReg()};
-let lastId=null,toastT=null;
+let lastId=null,lastQuick=false,toastT=null; // lastQuick：ワンタップ会計の取り消しではカートに戻さない
 $('#pay').onclick=()=>openPay();
 
 /* ---------- 支払画面（2画面目）：支払方法を押すと会計完了 ---------- */
@@ -514,14 +553,14 @@ function checkout(pay,tend){
 function toast(msg,undo=true){$('#undo').style.display=undo?'':'none';$('#toastMsg').textContent=msg;$('#toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
 function restoreToCart(r){cart={};r.items.forEach(l=>{const m=cfg.menu.find(m=>m.name===l.name);if(m)cart[m.id]=l.qty})}
 $('#undo').onclick=()=>{if(!lastId)return;const r=sales.find(s=>s.id===lastId);sales=sales.filter(s=>s.id!==lastId);saveSales();lastId=null;
-  if(r)restoreToCart(r);
+  if(r&&!lastQuick)restoreToCart(r);
   $('#toast').classList.remove('on');renderReg()};
 
 /* ---------- 会計完了シート（お客さま情報は会計のあとで任意入力） ---------- */
 let afId=null;
 function afterSale(rec){
   if(cfg.askAfter===false||!custAttrs().length){
-    lastId=rec.sq?null:rec.id;
+    lastId=rec.sq?null:rec.id;lastQuick=false;
     const ch=rec.tendered!=null&&rec.tendered>=rec.total?` / おつり ${yen(rec.tendered-rec.total)}`:'';
     toast(`${yen(rec.total)} 記録しました${ch}`,!rec.sq);return;
   }
@@ -732,11 +771,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ed)closeEdit()});
 /* ---------- settings ---------- */
 function renderSettings(){
   $('#menuEdit').innerHTML=cfg.menu.map((m,i)=>`<div class="mrow" data-i="${i}"><input type="text" value="${esc(m.name)}" data-f="name" placeholder="品名"><input type="number" inputmode="numeric" value="${m.price}" data-f="price" placeholder="価格"><button class="ic" data-mv="-1">↑</button><button class="ic" data-mv="1">↓</button><button class="ic" data-rm style="color:var(--danger)">✕</button></div>`).join('');
+  $('#quickSel').innerHTML='<option value="">使わない</option>'+cfg.menu.filter(m=>m.price>0).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}（${yen(m.price)}）</option>`).join('');
+  {const q=quickItem();$('#quickSel').value=q?q.id:''}
   renderAttrEdit();
   renderSqSet();
   renderCsvRange();
   $('#askAfterSw').classList.toggle('on',cfg.askAfter!==false);
 }
+$('#quickSel').onchange=e=>{cfg.quick=e.target.value;saveCfg()};
 $('#askAfterSw').onclick=()=>{cfg.askAfter=cfg.askAfter===false;saveCfg();renderSettings()};
 function renderSqSet(){
   const pa=cfg.attrs.find(a=>a.key==='pay'),s=cfg.square;
