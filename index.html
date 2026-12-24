@@ -238,6 +238,7 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
   <nav>
     <button data-v="reg" class="on">レジ</button>
     <button data-v="sales">売上</button>
+    <button data-v="items">品目</button>
     <button data-v="set">設定</button>
   </nav>
 </header>
@@ -271,9 +272,9 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
     <div class="card" id="txs"></div>
   </section>
 
-  <!-- 設定 -->
-  <section class="view" id="v-set">
-    <h2>メニュー（品名・価格）</h2>
+  <!-- 品目 -->
+  <section class="view" id="v-items">
+    <h2>品目の登録（品名・価格）</h2>
     <div class="card">
       <div id="menuEdit"></div>
       <button class="btn sm" id="addItem">＋ 品目を追加</button>
@@ -284,6 +285,10 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       <select id="quickSel" aria-label="ワンタップ会計の品目"></select>
       <p class="note">レジ画面のいちばん上に出る茶色のボタンの品目です。1回押すと「現金で1点」の会計をすぐに記録します。</p>
     </div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="view" id="v-set">
     <h2>お客さま情報の項目</h2>
     <div class="card">
       <div class="sws" style="margin-bottom:6px"><button class="sw" id="askAfterSw">会計後にお客さま情報を聞く</button></div>
@@ -322,7 +327,7 @@ h2{font-size:14px;color:var(--sub);margin:18px 0 8px;font-weight:700}
       </div>
       <p class="note">データはこの端末のブラウザ内にだけ保存されます。定期的にバックアップしてください。CSVは1品目1行で、Excel・スプレッドシートのピボット集計にそのまま使えます。</p>
     </div>
-    <p class="note" style="text-align:center;margin:18px 0 0">珈琲レジ <b id="appVer">v2.5</b>（2026-12-25）</p>
+    <p class="note" style="text-align:center;margin:18px 0 0">珈琲レジ <b id="appVer">v2.6</b>（2026-12-25）</p>
   </section>
 </main>
 
@@ -423,6 +428,8 @@ const SQ_DEFAULT_APP='sq0idp-k56bsG2BaO6mHp7ASVxI9g'; // Square Developer「珈�
 if(!cfg.square)cfg.square={appId:'',payOpts:['Square','カード','交通系IC']};
 if(!cfg.square.appId)cfg.square.appId=SQ_DEFAULT_APP;
 if(!cfg.square.v2){const pa=cfg.attrs.find(a=>a.key==='pay');if(pa&&!pa.options.includes('Square'))pa.options.splice(pa.options[0]==='現金'?1:0,0,'Square');if(!cfg.square.payOpts.includes('Square'))cfg.square.payOpts.unshift('Square');cfg.square.v2=true;save(CFG_KEY,cfg)}
+// ワンタップ会計の初期値を品目idで保存しておく（あとで品名を変えてもボタンが消えないように）
+if(cfg.quick==null){const q=cfg.menu.find(m=>m.name==='ドリップコーヒー'&&m.price>0);if(q){cfg.quick=q.id;save(CFG_KEY,cfg)}}
 let sales=load(SALES_KEY,[]);
 let cart={};            // menuId -> qty
 let sel={};             // attrKey -> value
@@ -441,7 +448,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   syncPanelH();
   $('#toast').classList.remove('on');
   if(b.dataset.v==='sales')renderSales();
-  if(b.dataset.v==='set')renderSettings();
+  if(b.dataset.v==='set'||b.dataset.v==='items')renderSettings();
   if(b.dataset.v==='reg')renderReg();
   window.scrollTo(0,0);
 });
@@ -462,7 +469,7 @@ function renderReg(){
     db.classList.toggle('unset',!vals.length);
     db.innerHTML=vals.length?`<span class="v">本日：${vals.map(esc).join(' · ')}</span><span class="go">変更 ›</span>`:`<span class="v">本日の${da.map(a=>esc(a.label)).join('・')}を設定</span><span class="go">設定 ›</span>`;
   }
-  $('#menu').innerHTML=cfg.menu.map(m=>`<button class="item${cart[m.id]?' in':''}" data-id="${m.id}"><span class="n">${esc(m.name)}</span><span class="p">${yen(m.price)}</span>${cart[m.id]?`<span class="q">${cart[m.id]}</span>`:''}</button>`).join('')||'<div class="empty">設定タブでメニューを登録してください</div>';
+  $('#menu').innerHTML=cfg.menu.map(m=>`<button class="item${cart[m.id]?' in':''}" data-id="${m.id}"><span class="n">${esc(m.name)}</span><span class="p">${yen(m.price)}</span>${cart[m.id]?`<span class="q">${cart[m.id]}</span>`:''}</button>`).join('')||'<div class="empty">品目タブで商品を登録してください</div>';
   renderQuick();
   renderBar();
 }
@@ -771,13 +778,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ed)closeEdit()});
 /* ---------- settings ---------- */
 function renderSettings(){
   $('#menuEdit').innerHTML=cfg.menu.map((m,i)=>`<div class="mrow" data-i="${i}"><input type="text" value="${esc(m.name)}" data-f="name" placeholder="品名"><input type="number" inputmode="numeric" value="${m.price}" data-f="price" placeholder="価格"><button class="ic" data-mv="-1">↑</button><button class="ic" data-mv="1">↓</button><button class="ic" data-rm style="color:var(--danger)">✕</button></div>`).join('');
-  $('#quickSel').innerHTML='<option value="">使わない</option>'+cfg.menu.filter(m=>m.price>0).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}（${yen(m.price)}）</option>`).join('');
-  {const q=quickItem();$('#quickSel').value=q?q.id:''}
+  renderQuickSel();
   renderAttrEdit();
   renderSqSet();
   renderCsvRange();
   $('#askAfterSw').classList.toggle('on',cfg.askAfter!==false);
 }
+function renderQuickSel(){
+  $('#quickSel').innerHTML='<option value="">使わない</option>'+cfg.menu.filter(m=>m.price>0).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}（${yen(m.price)}）</option>`).join('');
+  {const q=quickItem();$('#quickSel').value=q?q.id:''}
+}
+$('#menuEdit').addEventListener('change',()=>setTimeout(renderQuickSel)); // 品名・価格の変更を選択欄にも反映
 $('#quickSel').onchange=e=>{cfg.quick=e.target.value;saveCfg()};
 $('#askAfterSw').onclick=()=>{cfg.askAfter=cfg.askAfter===false;saveCfg();renderSettings()};
 function renderSqSet(){
